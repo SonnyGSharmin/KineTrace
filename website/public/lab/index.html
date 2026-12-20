@@ -25,7 +25,7 @@
 <main class="wrap">
   <noscript>Enable JavaScript or open this HTML file in a browser to analyze motion.</noscript>
   <section class="heading row">
-    <div><h1>Motion analysis</h1><p>Inspect a recording or compare two trials.</p></div>
+    <div><h1>Motion analysis</h1><p>Inspect a signal, compare trials or track repeated sessions.</p></div>
     <div class="actions">
       <button id="record"><svg><use href="#phone"/></svg>Record</button>
       <button id="import" class="primary"><svg><use href="#upload"/></svg>Import file</button>
@@ -66,14 +66,30 @@
       <p class="caption" id="spectrumCaption"></p>
     </article>
   </section>
+  <section class="panel timeline">
+    <div class="row">
+      <h2>Frequency over time</h2>
+      <span class="scale">−40 <i></i> 0 dB</span>
+    </div>
+    <div class="chart"><canvas id="spectrogram" aria-label="Power from 0.5 to 8 hertz by window center. Use the arrow keys to inspect windows." tabindex="0"></canvas><output hidden></output></div>
+    <div class="row">
+      <p class="caption" id="mapCaption" aria-live="polite"></p>
+      <div class="actions">
+        <button id="backWin" class="step" aria-label="Previous window">←</button>
+        <button id="findPeak" class="text">Highest 3–8 Hz share</button>
+        <button id="forwardWin" class="step" aria-label="Next window">→</button>
+      </div>
+    </div>
+  </section>
   <section class="panel drill">
     <div class="tabs" id="tabs">
       <button data-tab="windows" aria-pressed="true">Windows <span id="nwin"></span></button>
       <button data-tab="compare">Compare trials</button>
+      <button data-tab="sessions">Sessions</button>
       <button data-tab="quality">Signal quality</button>
     </div>
     <section id="windows">
-      <div class="row help"><p>Choose a time range to focus the waveform. The summary covers the full trial.</p><button id="windowExport" class="text">Save CSV <svg><use href="#download"/></svg></button></div>
+      <div class="row help"><p>Select a window to zoom both charts. The four summary values always cover the full trial.</p><button id="windowExport" class="text">Save CSV <svg><use href="#download"/></svg></button></div>
       <div class="scroll"><table><thead><tr><th>Time (s)</th><th>Peak (Hz)</th><th>Acceleration RMS (m/s²)</th><th>Jerk RMS (m/s³)</th><th>3–8 Hz share</th></tr></thead><tbody id="rows"></tbody></table></div>
       <div class="pages" id="pages" hidden><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>
     </section>
@@ -82,9 +98,37 @@
       <div id="paired"><div class="scroll"><table><thead><tr><th>Measurement</th><th>Active</th><th>Reference</th><th>Active − reference</th></tr></thead><tbody id="deltas"></tbody></table></div>
       <p class="note" id="pairNote"></p></div>
     </section>
+    <section id="sessions" hidden>
+      <div class="row help">
+        <div><h2 id="seriesHeading">Session baseline</h2><p id="seriesSetup"></p></div>
+        <div id="seriesTools" class="actions">
+          <button id="loadSeries">Open series</button>
+          <button id="saveSeries">Save series</button>
+          <button id="clearSeries" class="plain">Clear</button>
+          <button id="addSession" class="primary">Add active trial</button>
+        </div>
+      </div>
+      <p class="note" id="seriesInfo" role="status"></p>
+      <div class="scroll" id="baselineGrid"><table>
+        <thead><tr><th>Measurement</th><th>Baseline median</th><th>Baseline range</th><th>Latest follow-up</th><th>Change</th></tr></thead>
+        <tbody id="baselineRows"></tbody>
+      </table></div>
+      <div id="sessionHistory">
+        <div class="row help">
+          <h3>Session history</h3>
+          <label class="filter">Display <select id="historyMetric"><option value="bandPct">3–8 Hz share (%)</option><option value="rms">Acceleration (m/s²)</option><option value="jerk">Jerk (m/s³)</option><option value="peakHz">Peak (Hz)</option></select></label>
+        </div>
+        <div class="scroll"><table>
+          <thead><tr><th>Session</th><th>Value</th><th>Relative to series maximum</th><th>Rate (Hz)</th><th>Duration (s)</th></tr></thead>
+          <tbody id="historyRows"></tbody>
+        </table></div>
+      </div>
+      <p class="note" id="seriesFoot"></p>
+    </section>
     <section id="quality" hidden>
       <div class="row help"><p>Timing checks describe the sensor stream. They do not assess movement quality.</p></div>
       <dl id="checks"></dl>
+      <p class="note">We check raw channels before applying filters. An unchanged acceleration vector for 500 ms, repeats in 10% of intervals or a constant channel warrants review. Rounding and stillness can also produce repeated readings.</p>
     </section>
   </section>
   <footer><span>Research use only. These measurements cannot diagnose a condition or predict falls.</span><button id="about" class="text">About KineTrace</button></footer>
@@ -104,6 +148,7 @@
     <div id="phoneInput">
       <p>Use a compatible phone on HTTPS. Starting requests access to motion sensors. Keep this tab visible and the screen on.</p>
       <p>The browser sets the sample rate. A recording includes acceleration with gravity and rotation when available.</p>
+      <label>Time to position the phone<select id="delay"><option value="0">Start immediately</option><option value="5" selected>5 seconds</option><option value="10">10 seconds</option></select></label>
       <label>Duration<select id="seconds"><option value="10">10 seconds</option><option selected value="30">30 seconds</option><option value="60">60 seconds</option></select></label>
     </div>
     <label>Activity label<select id="activity"></select></label>
@@ -111,9 +156,29 @@
     <p id="policy"></p>
     <div class="row"><button class="text" id="example">Example CSV (g)</button><button class="primary" id="submit"></button></div>
   </section>
+  <section id="addPane" hidden>
+    <p id="pendingSession"></p>
+    <label>Placement<select id="placement">
+      <option value="">Choose placement</option><option value="pocket">Front pocket</option><option value="hand">Hand</option>
+      <option value="wrist">Wrist</option><option value="waist">Waist</option><option value="chest">Chest</option><option value="other">Other fixed placement</option>
+    </select></label>
+    <label>Acceleration<select id="gravity"><option value="">Choose gravity convention</option><option value="included">Includes gravity</option><option value="removed">Gravity removed</option></select></label>
+    <label class="confirmation"><input type="checkbox" id="sameSetup">I’m using a separate recording in session order for the same person, task, device, position and orientation.</label>
+    <p>Only the trial summary and setup are added. Save the series before reloading this page.</p>
+    <button class="primary" id="confirmAdd">Add session</button>
+  </section>
+  <section id="resumePane" hidden>
+    <p>Choose a sessions JSON file saved by this lab. A series contains summaries in the order added. Open files from a trusted source and check the setup before continuing.</p>
+    <label>Sessions file<input id="seriesFile" type="file" accept=".json"></label>
+    <button class="primary" id="confirmResume">Open series</button>
+  </section>
+  <section id="discardPane" hidden>
+    <p>This removes all session summaries from this tab. The active and reference recordings stay open. Save a copy first if needed.</p>
+    <button class="primary" id="confirmDiscard">Clear series</button>
+  </section>
   <section id="recordPane" hidden><progress id="progress" value="0" max="30"></progress><p id="elapsed" role="status"></p><button id="stop">Cancel recording</button></section>
   <section id="exportPane" class="choices" hidden>
-    <p>Save a copy to this device. The report excludes filenames and raw traces.</p>
+    <p>Save a copy to this device. The report excludes filenames and raw traces. Save your session history separately in Sessions.</p>
     <button id="report">Analysis report <span>JSON · both trials if present</span></button>
     <button id="byWindow">Window metrics <span>CSV · active trial</span></button>
     <button id="raw">Sensor channels <span id="rawLabel"></span></button>
@@ -122,6 +187,10 @@
   <section id="methodPane" hidden>
     <h3>What does the demo show?</h3>
     <p>Both simulations contain a 2 Hz rhythm. One adds a 5 Hz oscillation between 8 and 16 seconds. Compare the trials, then select the 10.00–13.98 s window to see the burst.</p>
+    <h3>Frequency over time</h3>
+    <p>Each column shows power at the center time of one window. The darkest shade is the largest 0.5–8 Hz power density across all windows. The lightest is at least 40 dB below it. Select the map or use its arrow keys to zoom the waveform and spectrum together. A high percentage can occur even when absolute power is low.</p>
+    <h3>Repeated sessions</h3>
+    <p>Add three separate trials to establish a fixed median and observed range. Later trials are compared to that median. Keep the same person, activity, device, placement, orientation, gravity convention and filter. Use similar durations (within 5%) and rates (within 2%). This is a descriptive comparison. Three recordings cannot establish a normal range or the significance of a change.</p>
     <h3>Timing and filters</h3>
     <p>Sample rate comes from the elapsed milliseconds. Each axis is interpolated onto an even grid. Choose no filter, a 3-sample median or a second-order Butterworth low-pass at 8 Hz applied forward and backward. The same filter applies to both trials.</p>
     <h3>Time domain</h3>
@@ -131,17 +200,19 @@
     <p>These values describe sensor motion. A peak does not establish a step rate or a tremor. Compare recordings made with the same device, placement, activity and sampling rate.</p>
   </section>
   <section id="aboutPane" hidden>
-    <p>Signal Lab is part of the <a href="https://github.com/SonnyGSharmin/KineTrace" target="_blank" rel="noopener noreferrer">KineTrace research fork</a>. It processes each trial in memory without sending recordings to a server. Returning to the demo or reloading clears both trials.</p>
+    <p>Signal Lab is part of the <a href="https://github.com/SonnyGSharmin/KineTrace" target="_blank" rel="noopener noreferrer">KineTrace research fork</a>. It processes each trial in memory without sending recordings to a server. Returning to the demo or reloading clears both trials and session history.</p>
     <p>Required Notice: Copyright Advait Patel, (https://advaitpatel.netlify.app/)</p>
     <p><a href="https://polyformproject.org/licenses/noncommercial/1.0.0/" target="_blank" rel="noopener noreferrer">PolyForm Noncommercial License 1.0.0</a></p>
   </section>
-  <section id="clearPane" hidden><p>This clears both trials from memory. Save any recordings you need before continuing.</p><button id="confirmReset" class="primary">Clear and load demo</button></section>
+  <section id="clearPane" hidden><p>This clears both trials and any session history from this tab. Save any recordings you need before continuing.</p><button id="confirmReset" class="primary">Clear and load demo</button></section>
   <p role="alert" id="error" hidden></p>
 </dialog>
 <script src="files.js"></script>
 <script src="signal.js"></script>
 <script src="capture.js"></script>
 <script src="charts.js"></script>
+<script src="sessions.js"></script>
+<script src="history.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

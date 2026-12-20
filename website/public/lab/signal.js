@@ -7,6 +7,8 @@ const MotionSignal = (() => {
   const MAX_ROWS = 250000;
   const ACC = ['ax', 'ay', 'az'];
   const GYRO = ['gx', 'gy', 'gz'];
+  const REPEAT_WARN_MS = 500;
+  const REPEAT_WARN_PCT = 10;
 
   function validate(rows) {
     if (!Array.isArray(rows) || rows.length < 2 || rows.length > MAX_ROWS) {
@@ -47,12 +49,38 @@ const MotionSignal = (() => {
     if (maxGapMs > 3 * median) throw new Error('Gap exceeds three typical intervals. Split the recording or record again.');
 
     const dt = 1000 / hz;
-    const jitterPct = 100 * Math.sqrt(gaps.reduce((sum, gap) => sum + (gap / dt - 1) ** 2, 0) / gaps.length);
+    const variation = 100 * Math.sqrt(gaps.reduce((sum, gap) => sum + (gap / dt - 1) ** 2, 0) / gaps.length);
+    const jitterPct = variation < 1e-8 ? 0 : variation; // Remove floating-point residue.
     if (jitterPct > 25) throw new Error('Timing jitter exceeds 25%. Use a more evenly sampled recording.');
     const warnings = [];
     if (maxGapMs > 1.5 * median) warnings.push('Long sample intervals detected. Interpolation can smooth short events.');
     if (jitterPct > 1) warnings.push('Uneven sampling. Acceleration was interpolated onto a uniform time grid.');
     return { count, duration, hz, jitterPct, maxGapMs, warnings, hasGyro };
+  }
+
+  // Inspect original numeric values, before interpolation or filtering can hide or
+  // create repeats. These are data review prompts. A pause, coarse rounding and a
+  // frozen sensor can produce the same pattern, so no samples are discarded.
+  function inspectInput(rows, hasGyro, nominal, warnings) {
+    const keys = hasGyro ? ACC.concat(GYRO) : ACC;
+    const flatAxes = keys.filter(key => rows.every(row => row[key] === rows[0][key]));
+    let repeatedIntervals = 0, longestRepeatMs = 0, first = 0;
+    for (let i = 1; i < rows.length; i++) {
+      const row = rows[i], prev = rows[i - 1];
+      if (row.ax === prev.ax && row.ay === prev.ay && row.az === prev.az) {
+        repeatedIntervals++;
+        longestRepeatMs = Math.max(longestRepeatMs, row.timestamp_ms - rows[first].timestamp_ms);
+      } else first = i;
+    }
+    const repeatPct = 100 * repeatedIntervals / (rows.length - 1);
+    if (flatAxes.length) {
+      warnings.push(`Constant for the entire recording: ${flatAxes.join(', ')}. Check the exported channels.`);
+    }
+    if (longestRepeatMs >= REPEAT_WARN_MS || repeatPct >= REPEAT_WARN_PCT) {
+      const clock = nominal ? 'nominal ' : '';
+      warnings.push(`Repeated acceleration XYZ values across ${repeatPct.toFixed(1)}% of intervals. Longest run: ${clock}${Math.round(longestRepeatMs)} ms. Check for pauses or sensor freezes.`);
+    }
+    return { flatAxes, repeatedIntervals, repeatPct, longestRepeatMs, nominal };
   }
 
   // Preserve both endpoints and sample count. Never time-compress a decimated recording.
@@ -182,11 +210,18 @@ const MotionSignal = (() => {
     return { peakHz, bandPct: 100 * (upper / total) };
   }
 
-  function analyze(rows, { unit = 'g', filter = 'raw' } = {}) {
+  function analyze(rows, { unit = 'g', filter = 'raw', nominal = false } = {}) {
     if (unit !== 'g' && unit !== 'm/s²') throw new Error('Acceleration unit must be g or m/s².');
     if (!['raw', 'median', 'lowpass'].includes(filter)) throw new Error('Unknown acceleration filter.');
     const { hasGyro, ...timing } = validate(rows);
     const { hz, count, duration } = timing;
+    // A sample counter gives a nominal clock only. The assumed interval
+    // cannot reveal how the original device actually scheduled samples.
+    if (nominal) {
+      timing.jitterPct = null;
+      timing.maxGapMs = null;
+    }
+    const quality = inspectInput(rows, hasGyro, nominal, timing.warnings);
     const axes = uniformAxes(rows, duration, unit === 'g' ? G : 1).map(axis => {
       if (filter === 'lowpass') return lowpass(axis, hz);
       if (filter === 'median') return median3(axis);
@@ -207,6 +242,7 @@ const MotionSignal = (() => {
     const basis = kernels(size, hz);
     const spectrum = basis.map(({ freq }) => ({ hz: freq, power: 0 }));
     const windows = [];
+    const windowSpectra = [];
     // Welch average, nominal 50% overlap. End-align the final window so
     // even a partial last hop contributes. End times refer to the last sample.
     const last = count - size;
@@ -219,6 +255,7 @@ const MotionSignal = (() => {
       const metrics = motion(axes, i, size, hz);
       const values = periodogram(axes, i, metrics.means, basis);
       const bins = values.map((power, k) => ({ hz: spectrum[k].hz, power }));
+      windowSpectra.push(bins);
       bins.forEach(({ power }, k) => { spectrum[k].power += weight * power; });
       windows.push({
         start: i / hz, end: trace[i + size - 1].t,
@@ -229,7 +266,7 @@ const MotionSignal = (() => {
     for (const bin of spectrum) bin.power /= weightSum;
     const summary = summarize(spectrum);
     if (summary.peakHz === null) timing.warnings.push('No measurable 0.5–8 Hz power. Peak and band share are undefined.');
-    return { ...timing, rms, jerk, gyroRms, ...summary, spectrum, trace, windows };
+    return { ...timing, quality, rms, jerk, gyroRms, ...summary, spectrum, trace, windows, windowSpectra };
   }
 
   return { analyze };

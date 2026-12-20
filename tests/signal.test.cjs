@@ -32,7 +32,9 @@ test('two-axis mixed tones preserve frequency and integrated power across rates'
     close(result.bandPct, 80);
     close(result.spectrum.reduce((sum, p) => sum + p.power * 0.25, 0), 2.5);
     assert.equal(result.gyroRms, null);
-    assert.equal(result.warnings.length, 0);
+    assert.deepEqual(Array.from(result.quality.flatAxes), ['az']);
+    assert.equal(result.warnings.length, 1);
+    assert.match(result.warnings[0], /Constant.*az/);
   }
 });
 
@@ -159,4 +161,75 @@ test('a partial final hop does not duplicate the previous full segment', () => {
   assert.equal(after.windows.length,3);
   assert.ok(Math.abs(after.bandPct-before.bandPct)<0.3);
   assert.equal(analyze(capture(2003,500),si).hz,500);
+});
+
+test('window spectra track a changing signal and recover the weighted recording PSD', () => {
+  const result = analyze(capture(441, 50, t => t < 4 ? wave(2, t) : wave(5, t)), si);
+  const { windowSpectra, spectrum, windows } = result;
+  assert.equal(windowSpectra.length, windows.length);
+  assert.equal(windows[0].peakHz, 2);
+  assert.equal(windows.at(-1).peakHz, 5);
+  windowSpectra.forEach((bins, i) => {
+    assert.equal(bins.length, 41);
+    const peak = bins.reduce((a, b) => a.power > b.power ? a : b);
+    assert.equal(peak.hz, windows[i].peakHz);
+  });
+  // Three normal hops/segments and a 41-sample tail instead of a 100-sample hop.
+  spectrum.forEach((bin, k) => {
+    const [a, b, c, tail] = windowSpectra.map(bins => bins[k].power);
+    close(bin.power, (a + b + c + 0.41 * tail) / 3.41);
+  });
+});
+
+function variedRows() {
+  return capture(601, 50, t => t).map((r, i) => ({ ...r, ay: i / 3, az: -i / 5 }));
+}
+
+function repeat(rows, first, intervals) {
+  const { ax, ay, az } = rows[first];
+  for (let i = first + 1; i <= first + intervals; i++) Object.assign(rows[i], { ax, ay, az });
+}
+
+test('a 500 ms unchanged run triggers review independently of filter or gyroscope movement', () => {
+  const rows = variedRows().map((r, i) => ({ ...r, gx: i, gy: 0.2, gz: i / 5 }));
+  repeat(rows, 575, 24);
+  const shorter = analyze(rows, si);
+  assert.equal(shorter.quality.longestRepeatMs, 480);
+  assert.equal(shorter.warnings.some(w => w.includes('Repeated')), false);
+  repeat(rows, 575, 25);
+  for (const filter of ['raw', 'median', 'lowpass']) {
+    const { quality, warnings } = analyze(rows, { ...si, filter });
+    assert.deepEqual(Array.from(quality.flatAxes), ['gy']);
+    assert.equal(quality.repeatedIntervals, 25);
+    assert.equal(quality.longestRepeatMs, 500);
+    close(quality.repeatPct, 100 * 25 / 600);
+    assert.ok(warnings.some(w => w.includes('Repeated')));
+  }
+});
+
+test('distributed repeats trigger at 10% of intervals, with no interpolation artifacts', () => {
+  const rows = variedRows();
+  for (let i = 0; i < 590; i += 10) repeat(rows, i, 1);
+  assert.equal(analyze(rows, si).warnings.length, 0);
+  repeat(rows, 590, 1);
+  const { quality, warnings } = analyze(rows, si);
+  assert.equal(quality.repeatedIntervals, 60);
+  assert.equal(quality.longestRepeatMs, 20);
+  assert.equal(quality.repeatPct, 10);
+  assert.ok(warnings.some(w => w.includes('Repeated')));
+});
+
+test('index-derived timestamps preserve frequency without claiming measured jitter or gaps', () => {
+  const rows = variedRows();
+  const measured = analyze(rows, si);
+  const nominal = analyze(rows, { ...si, nominal: true });
+  assert.equal(measured.quality.nominal, false);
+  assert.equal(measured.jitterPct, 0);
+  assert.equal(measured.maxGapMs, 20);
+  assert.equal(nominal.quality.nominal, true);
+  assert.equal(nominal.jitterPct, null);
+  assert.equal(nominal.maxGapMs, null);
+  assert.equal(nominal.hz, 50);
+  assert.equal(nominal.windows.length, measured.windows.length);
+  close(nominal.jerk, measured.jerk);
 });

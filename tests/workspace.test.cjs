@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 const folder = path.join(__dirname,'../website/public/lab');
 const load = name=>readFileSync(path.join(folder,name),'utf8');
-const html=load('index.html');
+const html=process.env.KINETRACE_BUNDLE ? readFileSync(process.env.KINETRACE_BUNDLE,'utf8') : load('index.html');
 const io=require('../website/public/lab/files.js');
 
 function createLab() {
@@ -30,23 +30,28 @@ function createLab() {
       },getContext(){return context;},clientWidth:360,clientHeight:180,nextElementSibling:{style:{}}
     };
   }
+  const downloads=[];
   const ctx=vm.createContext({
-    document:{getElementById:id=>{
+    Blob,URL:{createObjectURL(blob){downloads.push(blob);return 'blob:test';}},setTimeout(){},
+    document:{createElement(tag){assert.equal(tag,'a');return {click(){}};},getElementById:id=>{
       assert.ok(elements[id],'Missing #'+id);
       return elements[id];
     }},
     window:{devicePixelRatio:2}, Path2D:class {moveTo(){} lineTo(){}},
     ResizeObserver:class {observe(){}}, Option:class {}
   });
-  for(const [,name] of html.matchAll(/<script src="([^"]+)"/g)) vm.runInContext(load(name),ctx,{filename:name});
+  for(const [,name,body] of html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)) {
+    vm.runInContext(name?load(name):body,ctx,{filename:name||'bundle.js'});
+  }
   assert.ok(draws);
-  async function open(name,data,ref=false) {
+  async function open(name,data,ref=false,activity='other',unit='g') {
     (ref?elements.reference:elements.import).onclick();
     elements.file.files=[{name, size:data.length, async text(){return data;}}];
-    elements.unit.value='g';
+    elements.unit.value=unit;
+    elements.activity.value=activity;
     await elements.submit.onclick();
   }
-  return {el:elements,open};
+  return {el:elements,open,downloads};
 }
 
 test('demo isolates a burst, switches trials and recomputes on filter change',()=>{
@@ -100,4 +105,89 @@ test('cancelled asynchronous import cannot replace a newer trial',async()=>{
   finish(io.csv(io.demo(false)));
   await inFlight;
   assert.equal(el.name.textContent,'new.csv');
+});
+
+test('spectrogram navigation synchronizes spectra, captions and the window table',()=>{
+  const {el}=createLab();
+  const metrics=el.metrics.innerHTML;
+  el.findPeak.onclick();
+  assert.match(el.mapCaption.textContent,/Window 6 of 9.*5\.00 Hz/);
+  assert.match(el.spectrumCaption.textContent,/10\.00–13\.98/);
+  assert.match(el.rows.innerHTML,/class="selected".*data-index="5"/);
+  el.spectrogram.onkeydown({key:'ArrowLeft',preventDefault(){}});
+  assert.match(el.mapCaption.textContent,/Window 5/);
+  el.forwardWin.onclick();
+  assert.match(el.mapCaption.textContent,/Window 6/);
+  el.spectrogram.onkeydown({key:'Escape'});
+  assert.match(el.spectrumCaption.textContent,/Full recording/);
+  assert.equal(el.metrics.innerHTML,metrics);
+});
+
+test('a marked simulation cannot become a real trial, and nominal clocks stay nominal',async()=>{
+  const {el,open,downloads}=createLab();
+  el.raw.onclick();
+  const sample=await downloads[0].text();
+  assert.equal(io.parse(sample).source,'synthetic');
+  await open('simulation.csv',sample);
+  assert.equal(el.source.textContent,'Synthetic demo');
+  await open('study.csv',io.csv(io.demo(),'motionsense'));
+  assert.equal(el.source.textContent,'MotionSense');
+  el.filter.onchange({target:{value:'median'}});
+  assert.match(el.checks.innerHTML,/Unknown/);
+  await open('simulation.csv',sample,true);
+  assert.equal(el.error.hidden,false);
+  assert.equal(el.paired.hidden,true);
+  assert.equal(el.name.textContent,'study.csv');
+  assert.match(el.error.textContent,/synthetic/);
+});
+
+test('session history persists only by explicit export and restore and resets with the demo',async()=>{
+  const {el,open,downloads}=createLab();
+  assert.match(el.seriesHeading.textContent,/Synthetic/);
+  el.tabs.onclick({target:{closest:()=>({dataset:{tab:'sessions'}})}});
+  for(let i=0;i<4;i++) {
+    const rows=io.demo(i===3);
+    rows.forEach(r=>{r.ax*=1+i/100;});
+    await open('private.csv',io.csv(rows),false,'wlk');
+    assert.equal(el.sessions.hidden,false);
+    el.addSession.onclick();
+    el.sameSetup.checked=true;
+    el.placement.value='pocket';
+    el.gravity.value='included';
+    el.confirmAdd.onclick();
+    assert.equal(el.modal.open,false);
+  }
+  assert.match(el.historyRows.innerHTML,/4 · Follow-up/);
+  assert.match(el.baselineRows.innerHTML,/ pp/);
+  const before=el.baselineRows.innerHTML;
+  el.saveSeries.onclick();
+  const saved=await downloads.at(-1).text();
+  assert.doesNotMatch(saved,/private|timestamp_ms|trace"|windows/);
+  el.clearSeries.onclick();
+  el.confirmDiscard.onclick();
+  assert.equal(el.historyRows.innerHTML,'');
+  el.loadSeries.onclick();
+  el.seriesFile.files=[{size:saved.length,text:async()=>saved}];
+  await el.confirmResume.onclick();
+  assert.equal(el.baselineRows.innerHTML,before);
+  el.reset.onclick();
+  el.confirmReset.onclick();
+  await open('new.csv',io.csv(io.demo(false)));
+  assert.equal(el.historyRows.innerHTML,'');
+  assert.equal(el.baselineRows.innerHTML,'');
+});
+
+test('a canceled session file cannot overwrite an active series',async()=>{
+  const {el,open}=createLab();
+  await open('trial.csv',io.csv(io.demo()),false,'jog');
+  let resolve;
+  el.loadSeries.onclick();
+  el.seriesFile.files=[{size:5,text:()=>new Promise(r=>{resolve=r;})}];
+  const opened=el.confirmResume.onclick();
+  el.close.onclick();
+  el.addSession.onclick();
+  resolve('error');
+  await opened;
+  assert.equal(el.error.hidden,true);
+  assert.equal(el.historyRows.innerHTML,'');
 });

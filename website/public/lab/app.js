@@ -15,15 +15,16 @@
     ['Jerk RMS','jerk','m/s³','Rate of acceleration change']
   ];
   function trial(rows,unit,gyroUnit,source,name,activity) {
-    const result = MotionSignal.analyze(rows,{unit,filter:ui.filter});
+    const result = MotionSignal.analyze(rows,{unit,filter:ui.filter,nominal:source==='motionsense'});
     return {rows, unit, gyroUnit, source, name, activity, result};
   }
   function simulation(burst) {
-    return trial(MotionFiles.demo(burst),'g','rad/s','synthetic',
-      burst ? '2 Hz rhythm with a 5 Hz burst' : '2 Hz rhythm without the burst','other');
+    return {...trial(MotionFiles.demo(burst),'g','rad/s','synthetic',
+      burst ? '2 Hz rhythm with a 5 Hz burst' : '2 Hz rhythm without the burst','other'),builtIn:true};
   }
   function loadDemo() {
     ui.filter = $('filter').value = 'raw';
+    sessions.reset();
     active=simulation(true);
     reference=simulation(false);
     fresh('windows');
@@ -41,9 +42,9 @@
       reference=next;
       fresh('compare');
     } else {
-      if (demo()) reference=null;
+      if (demo() && next.source!=='synthetic') reference=null;
       active=next;
-      fresh(reference?'compare':'windows');
+      fresh(ui.tab==='sessions'?'sessions':reference?'compare':'windows');
     }
     $('modal').close();
   }
@@ -55,7 +56,7 @@
   function selectTab(tab) {
     ui.tab=tab;
     pressed('tabs','tab',tab);
-    for(const id of ['windows','quality','compare']) visible(id,id===tab);
+    for(const id of ['windows','quality','compare','sessions']) visible(id,id===tab);
   }
   function render() {
     const r = active.result;
@@ -63,7 +64,7 @@
     text('name',active.name);
     const activity = active.activity==='other'?'':MotionFiles.activities[active.activity]+' · ';
     text('info',activity+r.count.toLocaleString('en-US')+' samples · '+fmt(r.duration)+' s · '+fmt(r.hz,1)+' Hz · '+active.unit);
-    visible('reset',!demo());
+    visible('reset',!demo() || !active.builtIn || !reference?.builtIn);
     const warnings=[...r.warnings];
     if (active.source==='motionsense') warnings.unshift('MotionSense uses a nominal 50 Hz clock. Timestamps are derived from the sample index. Actual jitter is unknown.');
     text('warning',warnings.join(' '));
@@ -77,9 +78,14 @@
       ['Longest interval',active.source==='motionsense'?'Unknown':fmt(r.maxGapMs)+' ms'],['Input samples',r.count.toLocaleString('en-US')],
       ['Duration',fmt(r.duration)+' s'],['Acceleration input',active.unit],
       ['Gyroscope RMS',r.gyroRms==null?'Unavailable':fmt(r.gyroRms,3)+' '+active.gyroUnit],
-      ['Window count',r.windows.length]
+      ['Window count',r.windows.length],
+      ['Constant channels',r.quality.flatAxes.join(', ')||'None'],
+      ['Repeated XYZ intervals',r.quality.repeatedIntervals+' ('+fmt(r.quality.repeatPct)+'%)'],
+      ['Longest repeat',fmt(r.quality.longestRepeatMs,1)+' ms'+(r.quality.nominal?' (nominal)':'')],
+      ['Time source',r.quality.nominal?'Sample index':'Timestamps']
     ];
     $('checks').innerHTML = diagnostics.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('');
+    sessions.render();
     renderCompare();
     renderWindows();
     draw();
@@ -100,7 +106,7 @@
     text('comparisonText','Active · '+active.name+'   /   Reference · '+reference.name);
     const a=active.result, b=reference.result;
     const notes = [];
-    if (demo()) notes.push('Both simulations use the same motion except for a 5 Hz burst in one trial.');
+    if (demo() && active.builtIn && reference.builtIn) notes.push('Both simulations use the same motion except for a 5 Hz burst in one trial.');
     if (active.activity!==reference.activity) notes.push('The activity labels differ.');
     if (Math.abs(a.hz-b.hz)>0.01*Math.min(a.hz,b.hz)) notes.push('Sampling rates differ. Jerk is sensitive to the sampling rate.');
     if (reference.source==='motionsense') notes.push('MotionSense reference timing assumes 50 Hz.');
@@ -138,19 +144,47 @@
     text('axisLabel',label+' · m/s²');
     visible('unzoom',!!win);
     text('waveCaption',win ? fmt(win.start)+'–'+fmt(win.end)+' s  ·  Window peak '+(win.peakHz==null?'unavailable':fmt(win.peakHz)+' Hz  ·  3–8 Hz share '+fmt(win.bandPct,1)+'%')
-      : demo() && active.name.includes('with a') ? 'The added 5 Hz oscillation appears between 8 and 16 seconds.' :
+      : active.builtIn && active.name.includes('with a') ? 'The added 5 Hz oscillation appears between 8 and 16 seconds.' :
       'Full recording · '+fmt(r.duration)+' seconds. Select a window below for detail.');
-    text('spectrumCaption',r.windows.length+' window'+(r.windows.length===1?'':'s')+' · 0.25 Hz spacing · Full recording');
-    MotionCharts.draw(r,ui.axis,ui.selected);
+    text('spectrumCaption',win ? fmt(win.start)+'–'+fmt(win.end)+' s · Window spectrum · 0.25 Hz spacing' :
+      r.windows.length+' window'+(r.windows.length===1?'':'s')+' · 0.25 Hz spacing · Full recording');
+    text('mapCaption',win?'Window '+(ui.selected+1)+' of '+r.windows.length+' · '+fmt(win.start)+'–'+fmt(win.end)+' s · Peak '+
+      (win.peakHz==null?'unavailable':fmt(win.peakHz)+' Hz'):'Select a band to zoom both charts. Times mark window centers.');
+    $('backWin').disabled=ui.selected<=0;
+    $('forwardWin').disabled=ui.selected===r.windows.length-1;
+    $('findPeak').disabled=!r.windows.some(w=>w.bandPct!=null);
+    MotionCharts.draw(r,ui.axis,ui.selected,focusWindow);
   }
   $('tabs').onclick=e=>{if(e.target.closest('button')) selectTab(e.target.closest('button').dataset.tab);};
   $('axes').onclick=e=>{if(e.target.dataset.axis){ui.axis=e.target.dataset.axis;draw();}};
+  function focusWindow(index) {
+    if(!Number.isInteger(index) || index<0 || index>=active.result.windows.length) return;
+    ui.selected=index;
+    ui.page=Math.floor(index/perPage);
+    renderWindows();
+    draw();
+  }
+  $('backWin').onclick=()=>focusWindow(ui.selected-1);
+  $('forwardWin').onclick=()=>focusWindow(ui.selected+1);
+  $('spectrogram').onkeydown=e=>{
+    if(e.key==='ArrowRight' || e.key==='ArrowLeft') {
+      e.preventDefault();
+      focusWindow(ui.selected+(e.key==='ArrowRight'?1:-1));
+    }
+    if(e.key==='Escape') $('unzoom').onclick();
+  };
+  $('findPeak').onclick=()=>{
+    let best=-1, max=-1;
+    active.result.windows.forEach((w,i)=>{
+      if(w.bandPct!=null && w.bandPct>max){max=w.bandPct;best=i;}
+    });
+    focusWindow(best);
+  };
   $('rows').onclick=e=>{
     if (e.target.dataset.index==null) return;
     const next=Number(e.target.dataset.index);
-    ui.selected=ui.selected===next?-1:next;
-    renderWindows();
-    draw();
+    if(ui.selected===next) $('unzoom').onclick();
+    else focusWindow(next);
     $('waveform').closest('article').scrollIntoView({block:'nearest'});
   };
   $('unzoom').onclick=()=>{ui.selected=-1;renderWindows();draw();};
@@ -162,7 +196,7 @@
     const next=e.target.value;
     const trials=reference?[active,reference]:[active];
     try {
-      const results=trials.map(t=>MotionSignal.analyze(t.rows,{unit:t.unit,filter:next}));
+      const results=trials.map(t=>MotionSignal.analyze(t.rows,{unit:t.unit,filter:next,nominal:t.source==='motionsense'}));
       trials.forEach((t,i)=>{t.result=results[i];});
       ui.filter=next;
       render();
@@ -196,7 +230,7 @@
     $('unit').value='';
     $('gyroUnit').value='Unspecified';
     $('gyroUnit').disabled=false;
-    $('activity').value=asRef?active.activity:'other';
+    $('activity').value=(asRef || (ui.tab==='sessions' && !demo()))?active.activity:'other';
     $('destination').value=asRef?'reference':'active';
     $('submit').disabled=false;
     text('submit',phone?'Start recording':'Analyze file');
@@ -210,7 +244,11 @@
     $('error').scrollIntoView({block:'nearest'});
   }
   const recorder=MotionCapture.create({
-    onProgress:({seconds,count})=>{
+    onProgress:({seconds,count,remaining})=>{
+      if(remaining!=null) {
+        text('elapsed',remaining?'Position the phone. Recording starts in '+remaining+' s.':'Waiting for motion data…');
+        return;
+      }
       text('elapsed',fmt(seconds,1)+' seconds · '+count+' samples');
       $('progress').value=seconds;
     },
@@ -232,7 +270,7 @@
       $('progress').value=0;
       $('progress').max=seconds;
       text('elapsed','Waiting for motion data…');
-      await recorder.start(seconds);
+      await recorder.start(seconds,Number($('delay').value));
       return;
     }
     try {
@@ -249,11 +287,21 @@
         return;
       }
       const rows=MotionFiles.parse(input);
-      add(trial(rows,unit,gyro,'file',file.name,activity),dest);
+      if(rows.source==='synthetic' && !demo()) throw Error('Return to the demo before loading a synthetic recording.');
+      if(rows.source && unit!=='g') throw Error('This marked export uses g. Select g for acceleration.');
+      if(rows.source && gyro==='°/s') throw Error('This marked export uses rad/s. Select rad/s for rotation.');
+      add(trial(rows,unit,rows.source?'rad/s':gyro,rows.source||'file',file.name,activity),dest);
     } catch(err) { if (id===importId) fail(err.message); }
   };
-  $('modal').onclose=()=>{importId++;recorder.cancel();$('file').value='';};
-  $('stop').onclick=$('close').onclick=()=>{recorder.cancel();$('modal').close();};
+  function cancelPending() {
+    importId++;
+    sessions.cancel();
+    recorder.cancel();
+    $('file').value='';
+  }
+  $('modal').oncancel=cancelPending;
+  $('modal').onclose=()=>{if(!$('modal').open) cancelPending();};
+  $('stop').onclick=$('close').onclick=()=>{cancelPending();$('modal').close();};
   $('unit').onchange=()=>{
     const preset=$('unit').value==='motionsense';
     $('gyroUnit').disabled=preset;
@@ -281,8 +329,9 @@
   }
   $('report').onclick=()=>save('report.json',MotionFiles.exportJSON(active,reference,ui.filter));
   $('byWindow').onclick=$('windowExport').onclick=()=>save('windows.csv',MotionFiles.exportWindows(active,ui.filter));
-  $('raw').onclick=()=>save(active.source+'-'+active.activity+'-'+(active.unit==='g'?'g':'ms2')+'.csv',MotionFiles.csv(active.rows));
-  $('example').onclick=()=>save('synthetic-g.csv',MotionFiles.csv(MotionFiles.demo()));
+  $('raw').onclick=()=>save(active.source+'-'+active.activity+'-'+(active.unit==='g'?'g':'ms2')+'.csv',MotionFiles.csv(active.rows,active.source));
+  $('example').onclick=()=>save('synthetic-g.csv',MotionFiles.csv(MotionFiles.demo(),'synthetic'));
+  const sessions=SessionHistory.create({$,text,visible,fmt,pairs,pane,save,getTrial:()=>active,getFilter:()=>ui.filter});
   loadDemo();
   new ResizeObserver(draw).observe($('waveform').parentElement);
 })();

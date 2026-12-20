@@ -10,11 +10,12 @@ const MotionCapture = (() => {
       if (active) active();
     }
 
-    async function start(seconds) {
+    async function start(seconds, delay = 0) {
       if (active) return;
       if (!Number.isFinite(seconds) || seconds < 5 || seconds > 300) {
         return onError("Choose a duration between 5 and 300 seconds.");
       }
+      if (![0, 5, 10].includes(delay)) return onError("Choose a 0, 5 or 10 second delay.");
       if (typeof window === "undefined" || !window.isSecureContext) {
         return onError("Open the lab over HTTPS to record phone motion.");
       }
@@ -24,15 +25,17 @@ const MotionCapture = (() => {
       if (page.hidden) return onError("Keep the lab visible while recording.");
 
       const rows = [];
-      let firstStamp, firstArrival, lastArrival, timer, permissionTimer;
+      let firstStamp, firstArrival, lastArrival, timer, permissionTimer, releasePermission;
       let hasGyro = true;
       const clock = () => window.performance.now();
 
       // This closure identifies the current run, including while a permission
       // prompt is open. A late answer must never restart a cancelled recording.
-      function stop() {
+      function stop(discard = true) {
         if (active !== stop) return;
         active = null;
+        if (discard) rows.length = 0;
+        if (releasePermission) releasePermission();
         window.clearTimeout(permissionTimer);
         window.clearInterval(timer);
         window.removeEventListener("devicemotion", sample);
@@ -55,10 +58,20 @@ const MotionCapture = (() => {
       }
 
       function sample(event) {
+        if (active !== stop) return;
+        if (page.hidden) return interrupted();
         const a = event.accelerationIncludingGravity;
-        if (!a || ![a.x, a.y, a.z].every(Number.isFinite)) return;
+        // Some devices emit empty events while starting. After the clock starts,
+        // dropping every other incomplete event could hide a sampling problem.
+        if (!a || ![a.x, a.y, a.z].every(Number.isFinite)) {
+          if (rows.length) fail("Incomplete acceleration reading. Please repeat the trial.");
+          return;
+        }
         if (!Number.isFinite(event.timeStamp)) return fail("The phone supplied an invalid timestamp.");
-        lastArrival = clock();
+        const now = clock();
+        // A delayed watchdog can run *after* the first event following a stall.
+        if (now - lastArrival > 3000) return fail("Motion readings stalled. Please repeat the trial.");
+        lastArrival = now;
         if (!rows.length) {
           firstStamp = event.timeStamp;
           firstArrival = lastArrival;
@@ -68,11 +81,13 @@ const MotionCapture = (() => {
         if (previous && elapsed <= previous.timestamp_ms) {
           return fail("Motion timestamps repeated or ran backwards. Check the browser's timer precision.");
         }
+        // Also check the event that ends the trial. It sits just outside the
+        // sample array, so the analysis engine cannot detect a gap to it.
+        if (previous && elapsed - previous.timestamp_ms > 250) {
+          return fail("Motion data stopped before the trial ended. Please try again.");
+        }
         if (elapsed >= seconds * 1000) {
-          if (seconds * 1000 - previous.timestamp_ms > 250) {
-            return fail("Motion data stopped before the trial ended. Please try again.");
-          }
-          stop();
+          stop(false);
           // Missing rotation values are unknown, never assumed to be zero.
           if (!hasGyro) {
             for (const row of rows) {
@@ -100,6 +115,8 @@ const MotionCapture = (() => {
       }
 
       function tick() {
+        if (active !== stop) return;
+        if (page.hidden) return interrupted();
         const now = clock();
         if (now - lastArrival > 3000) {
           return fail("No usable motion readings. Check sensor permissions or import a recording.");
@@ -116,19 +133,53 @@ const MotionCapture = (() => {
       page.addEventListener("visibilitychange", visibilityChanged);
       if (typeof sensor.requestPermission === "function") {
         permissionTimer = window.setTimeout(() => fail("Motion permission timed out. Please try again."), 60000);
+        // A browser prompt can outlive the dialog. Settle start() on cancellation
+        // even if the browser never resolves its permission promise.
+        const abandoned = new Promise(resolve => { releasePermission = resolve; });
         let permission;
         try {
-          permission = await sensor.requestPermission();
+          permission = await Promise.race([sensor.requestPermission(), abandoned]);
         } catch {
           return fail("Motion permission failed. Check browser settings and tap Record again.");
+        } finally {
+          releasePermission = null;
         }
         if (active !== stop) return;
         window.clearTimeout(permissionTimer);
+        permissionTimer = undefined;
         if (permission !== "granted") return fail("Allow motion access in your browser to record.");
       }
-      lastArrival = clock();
-      window.addEventListener("devicemotion", sample);
-      timer = window.setInterval(tick, 200);
+      if (page.hidden) return interrupted();
+      // Ask for permission in the original tap. Only attach the motion listener
+      // once the positioning delay has elapsed, so handling never enters the trace.
+      function listen() {
+        if (active !== stop) return;
+        if (page.hidden) return interrupted();
+        lastArrival = clock();
+        try {
+          window.addEventListener("devicemotion", sample);
+          timer = window.setInterval(tick, 200);
+        } catch {
+          fail("This browser blocked access to motion data. Check site permissions or import a recording.");
+        }
+      }
+      if (!delay) return listen();
+      const deadline = clock() + delay * 1000;
+      let last = delay;
+      timer = window.setInterval(() => {
+        if (active !== stop) return;
+        if (page.hidden) return interrupted();
+        const remaining = Math.max(0, Math.ceil((deadline - clock()) / 1000));
+        if (remaining !== last) {
+          last = remaining;
+          onProgress({ seconds: 0, count: 0, remaining });
+        }
+        if (!remaining) {
+          window.clearInterval(timer);
+          listen();
+        }
+      }, 100);
+      onProgress({ seconds: 0, count: 0, remaining: delay });
     }
 
     return { start, cancel };

@@ -129,3 +129,43 @@ progress{margin-top:20px;width:100%;accent-color:var(--teal)}
   .heading .actions{gap:6px} .heading button{padding:0 5px} .row{column-gap:7px}
   #methods svg,h2 svg{display:none}#reset{padding:0 3px}
 }
+
+.timeline{padding:18px 22px 12px;margin-bottom:16px}
+.timeline .chart{height:126px;margin:8px 0 0}
+.scale{display:flex;align-items:center;gap:8px;font:11px var(--mono);color:var(--sub)}
+.scale i{width:92px;height:9px;background:linear-gradient(90deg,#f1f6f6,#bae5dd,#61bdb0,#237f88,#383a82);border-radius:2px}
+.step{padding:0;width:32px;height:31px;font-size:17px}
+#seriesSetup{margin-top:6px}
+#sessions .help{padding-top:20px}
+#sessions .note{padding-top:0;max-width:1000px}
+#seriesFoot{padding-top:15px!important}
+#sessionHistory h3{font-size:15px}
+#sessionHistory .scroll{max-height:320px}
+#historyRows td:nth-child(3){width:40%}
+#historyRows i{display:block;background:#16887c;height:7px;border-radius:3px}
+#historyRows tr:nth-child(n+4) i{background:#6865c7}
+#historyRows td:nth-child(3) span{display:block;background:#eff3f4;border-radius:3px}
+#historyRows tr:last-child{font-weight:650}
+#sessionHistory th{position:sticky;top:0}
+#sessions .help h2{font-size:17px}
+.confirmation{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.confirmation input{width:auto;flex:none;accent-color:var(--teal);margin-top:3px}
+#seriesInfo{color:#405960}
+.summary,#name,dd,.metric{min-width:0;overflow-wrap:anywhere}
+dialog label,.fields{min-width:0}
+@media(max-width:780px){
+  .timeline{padding:15px}.timeline .actions{gap:6px}
+  .timeline .row:last-child{gap:4px}
+  .tabs{flex-wrap:wrap;gap:0 14px}.tabs button{height:44px}
+  .timeline h2{font-size:16px}.scale i{width:58px}
+  #seriesTools button{height:38px;padding:0 9px}
+  #seriesTools{gap:6px;margin-top:6px}
+}
+@media(max-width:500px){
+ .tabs{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+ .fields{grid-template-columns:1fr}
+ .timeline .row:first-child{gap:5px}.timeline h2{font-size:15px}
+ .brand{gap:6px}.brand span{font-size:12px;padding-left:8px}
+ .metric strong{font-size:clamp(21px,6.6vw,29px)}
+ #sessionHistory .filter{flex-wrap:wrap}
+}

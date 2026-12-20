@@ -45,7 +45,7 @@ function setup(requestPermission) {
     assert.equal(getEventListeners(window, "pagehide").length, 0);
     assert.equal(getEventListeners(page, "visibilitychange").length, 0);
   }
-  return { start, cancel, errors, completed, progress, motion, tick, checkStopped, window, page };
+  return { start, cancel, errors, completed, progress, motion, tick, checkStopped, window, page, timers };
 }
 
 test("capture uses real relative timestamps, gravity and XYZ rotation in rad/s", async () => {
@@ -109,11 +109,12 @@ test("a stale permission grant cannot revive an old run or cancel a new one", as
   const c = setup(() => new Promise(resolve => { grant = resolve; }));
   const oldRun = c.start(5);
   c.cancel();
+  await oldRun; // Cancellation settles even if the original prompt is still open.
   c.checkStopped();
   c.window.DeviceMotionEvent = {};
   await c.start(5);
   grant("granted");
-  await oldRun;
+  await Promise.resolve();
   c.motion(200);
   assert.equal(c.progress.length, 1);
   c.cancel();
@@ -133,9 +134,73 @@ test("permission timeout and backgrounding during permission disregard late answ
     const c = setup(() => new Promise(resolve => { grant = resolve; }));
     const pending = c.start(10);
     interrupt(c);
-    grant("granted");
     await pending;
+    grant("granted");
     assert.equal(c.errors.length, 1);
+    c.checkStopped();
+  }
+});
+
+test("the page can become hidden before its visibility event reaches the recorder", async () => {
+  let grant;
+  const c = setup(() => new Promise(resolve => { grant = resolve; }));
+  const pending = c.start(10);
+  c.page.hidden = true;
+  grant("granted");
+  await pending;
+  assert.equal(c.errors.length, 1);
+  c.checkStopped();
+});
+
+test("queued callbacks from a cancelled trial cannot update the next recording", async () => {
+  const c = setup();
+  await c.start(5);
+  c.motion(0);
+  const [lateMotion] = getEventListeners(c.window, "devicemotion");
+  const [lateTick] = c.timers;
+  c.cancel();
+  await c.start(5);
+  lateMotion({ timeStamp: 200, accelerationIncludingGravity: { x: 1, y: 1, z: 2 } });
+  lateTick();
+  assert.equal(c.progress.length, 1);
+  for (let i = 0; i <= 250; i++) c.motion(100 + 20 * i);
+  assert.equal(c.completed.length, 1);
+  assert.equal(c.completed[0].length, 250);
+  assert.deepEqual(c.errors, []);
+  c.checkStopped();
+});
+
+test("browser registration errors release lifecycle listeners and permit retry", async () => {
+  const c = setup();
+  c.window.addEventListener = function (type, cb) {
+    if (type === "devicemotion") throw new Error("blocked");
+    EventTarget.prototype.addEventListener.call(this, type, cb);
+  };
+  await c.start(5);
+  assert.equal(c.errors.length, 1);
+  c.checkStopped();
+  delete c.window.addEventListener;
+  await c.start(5);
+  c.motion(100);
+  assert.equal(c.progress.length, 1);
+  c.cancel();
+  c.checkStopped();
+});
+
+test("partial acceleration and stalls after valid samples never yield a shortened trial", async () => {
+  for (const interrupt of [
+    c => c.motion(20, null, null),
+    c => c.motion(20, null, { x: 1, y: null, z: 9 }),
+    c => c.motion(20, null, { x: 1, y: 2, z: NaN }),
+    c => c.motion(4000), // Watchdog timer has not run yet.
+    c => { for (let i = 1; i < 250; i++) c.motion(i * 20); c.motion(5300); }
+  ]) {
+    const c = setup();
+    await c.start(5);
+    c.motion(0);
+    interrupt(c);
+    assert.equal(c.errors.length, 1);
+    assert.deepEqual(c.completed, []);
     c.checkStopped();
   }
 });
@@ -172,6 +237,38 @@ test("missing sensors, stale readings, repeated timestamps and interruptions dis
     interrupt(c);
     assert.equal(c.errors.length, 1);
     assert.deepEqual(c.completed, []);
+    c.checkStopped();
+  }
+});
+
+test("a positioning delay begins after permission and excludes all handling samples", async () => {
+  let grant;
+  const c = setup(() => new Promise(resolve => { grant=resolve; }));
+  const pending = c.start(5, 5);
+  c.motion(2000);
+  grant("granted");
+  await pending;
+  assert.equal(c.progress.at(-1).remaining, 5);
+  c.tick(6000);
+  assert.equal(c.progress.at(-1).remaining, 1);
+  c.motion(6900, null, {x:999,y:0,z:0});
+  c.tick(7000);
+  for (let i=0;i<=250;i++) c.motion(7010+i*20);
+  assert.equal(c.completed[0].length, 250);
+  assert.equal(c.completed[0][0].ax, 1);
+  assert.equal(c.completed[0][0].timestamp_ms, 0);
+  c.checkStopped();
+});
+
+test("cancel and backgrounding during positioning prevent late recording",async()=>{
+  for(const stop of [c=>c.cancel(), c=>{c.page.hidden=true;c.page.dispatchEvent(new Event("visibilitychange"));}]) {
+    const c=setup();
+    await c.start(5,10);
+    const [queued]=c.timers;
+    stop(c);
+    queued();
+    c.motion(10100);
+    assert.equal(c.completed.length,0);
     c.checkStopped();
   }
 });
