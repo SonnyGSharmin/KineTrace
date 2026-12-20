@@ -1,0 +1,896 @@
+{
+  "dataset": "MotionSense / A_DeviceMotion_data",
+  "task": "Exploratory six-activity comparison on a later block of the same recordings",
+  "validation": "Hold out one person, train on short trials of the other people",
+  "participants": 24,
+  "training_participants_per_fold": 23,
+  "training_pool_windows": 286,
+  "sample_rate_hz_nominal": 50,
+  "window_samples": 200,
+  "training_directories": [
+    "dws_11",
+    "ups_12",
+    "sit_13",
+    "std_14",
+    "wlk_15",
+    "jog_16"
+  ],
+  "training_slice_half_open": [
+    100,
+    500
+  ],
+  "test_directories": [
+    "dws_1",
+    "ups_3",
+    "sit_5",
+    "std_6",
+    "wlk_7",
+    "jog_9"
+  ],
+  "test_slice_half_open": [
+    900,
+    1300
+  ],
+  "excluded_short_files_by_activity": {
+    "sit": 0,
+    "std": 0,
+    "wlk": 0,
+    "jog": 0,
+    "ups": 1,
+    "dws": 0
+  },
+  "included_test_files": 143,
+  "shared_test_rows_with_training_or_earlier_transfer": 0,
+  "matching_prefix_trials": 1,
+  "rotation": "Test only, +90 degrees about Z for all three vectors using the same fitted models",
+  "feature_counts": {
+    "imu": 12,
+    "imu_gravity": 15,
+    "gravity_relative": 28
+  },
+  "labels": [
+    "sit",
+    "std",
+    "wlk",
+    "jog",
+    "ups",
+    "dws"
+  ],
+  "confusion_axes": "rows observed, columns predicted",
+  "all": {
+    "windows": 286,
+    "models": {
+      "imu": {
+        "original": {
+          "accuracy": 0.7552447552447552,
+          "macro_f1": 0.749762914333168,
+          "confusion_matrix": [
+            [
+              42,
+              6,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              7,
+              41,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              22,
+              2,
+              13,
+              11
+            ],
+            [
+              0,
+              0,
+              0,
+              47,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              9,
+              0,
+              31,
+              6
+            ],
+            [
+              0,
+              0,
+              4,
+              3,
+              8,
+              33
+            ]
+          ],
+          "correct": 216
+        },
+        "rotated": {
+          "accuracy": 0.7552447552447552,
+          "macro_f1": 0.749762914333168,
+          "confusion_matrix": [
+            [
+              42,
+              6,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              7,
+              41,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              22,
+              2,
+              13,
+              11
+            ],
+            [
+              0,
+              0,
+              0,
+              47,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              9,
+              0,
+              31,
+              6
+            ],
+            [
+              0,
+              0,
+              4,
+              3,
+              8,
+              33
+            ]
+          ],
+          "correct": 216
+        },
+        "changed_predictions": 0,
+        "changed_by_observed_activity": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "correct_to_wrong": 0,
+        "wrong_to_correct": 0
+      },
+      "imu_gravity": {
+        "original": {
+          "accuracy": 0.7937062937062938,
+          "macro_f1": 0.7851929235155793,
+          "confusion_matrix": [
+            [
+              48,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              48,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              18,
+              2,
+              13,
+              15
+            ],
+            [
+              0,
+              0,
+              0,
+              46,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              8,
+              0,
+              34,
+              4
+            ],
+            [
+              0,
+              0,
+              4,
+              3,
+              8,
+              33
+            ]
+          ],
+          "correct": 227
+        },
+        "rotated": {
+          "accuracy": 0.6713286713286714,
+          "macro_f1": 0.6466891579721245,
+          "confusion_matrix": [
+            [
+              48,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              37,
+              11,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              23,
+              1,
+              11,
+              13
+            ],
+            [
+              0,
+              0,
+              0,
+              45,
+              0,
+              3
+            ],
+            [
+              0,
+              0,
+              8,
+              0,
+              33,
+              5
+            ],
+            [
+              0,
+              0,
+              5,
+              2,
+              9,
+              32
+            ]
+          ],
+          "correct": 192
+        },
+        "changed_predictions": 49,
+        "changed_by_observed_activity": [
+          0,
+          37,
+          5,
+          1,
+          1,
+          5
+        ],
+        "correct_to_wrong": 41,
+        "wrong_to_correct": 6
+      },
+      "gravity_relative": {
+        "original": {
+          "accuracy": 0.8636363636363636,
+          "macro_f1": 0.8627537836934672,
+          "confusion_matrix": [
+            [
+              42,
+              6,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              5,
+              43,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              35,
+              1,
+              7,
+              5
+            ],
+            [
+              0,
+              0,
+              1,
+              47,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              5,
+              0,
+              39,
+              2
+            ],
+            [
+              0,
+              0,
+              4,
+              1,
+              2,
+              41
+            ]
+          ],
+          "correct": 247
+        },
+        "rotated": {
+          "accuracy": 0.8636363636363636,
+          "macro_f1": 0.8627537836934672,
+          "confusion_matrix": [
+            [
+              42,
+              6,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              5,
+              43,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              35,
+              1,
+              7,
+              5
+            ],
+            [
+              0,
+              0,
+              1,
+              47,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              5,
+              0,
+              39,
+              2
+            ],
+            [
+              0,
+              0,
+              4,
+              1,
+              2,
+              41
+            ]
+          ],
+          "correct": 247
+        },
+        "changed_predictions": 0,
+        "changed_by_observed_activity": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "correct_to_wrong": 0,
+        "wrong_to_correct": 0
+      }
+    }
+  },
+  "excluding_matching_prefixes": {
+    "windows": 284,
+    "models": {
+      "imu": {
+        "original": {
+          "accuracy": 0.7535211267605634,
+          "macro_f1": 0.7488021930531917,
+          "confusion_matrix": [
+            [
+              40,
+              6,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              7,
+              41,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              22,
+              2,
+              13,
+              11
+            ],
+            [
+              0,
+              0,
+              0,
+              47,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              9,
+              0,
+              31,
+              6
+            ],
+            [
+              0,
+              0,
+              4,
+              3,
+              8,
+              33
+            ]
+          ],
+          "correct": 214
+        },
+        "rotated": {
+          "accuracy": 0.7535211267605634,
+          "macro_f1": 0.7488021930531917,
+          "confusion_matrix": [
+            [
+              40,
+              6,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              7,
+              41,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              22,
+              2,
+              13,
+              11
+            ],
+            [
+              0,
+              0,
+              0,
+              47,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              9,
+              0,
+              31,
+              6
+            ],
+            [
+              0,
+              0,
+              4,
+              3,
+              8,
+              33
+            ]
+          ],
+          "correct": 214
+        },
+        "changed_predictions": 0,
+        "changed_by_observed_activity": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "correct_to_wrong": 0,
+        "wrong_to_correct": 0
+      },
+      "imu_gravity": {
+        "original": {
+          "accuracy": 0.7922535211267606,
+          "macro_f1": 0.7851929235155793,
+          "confusion_matrix": [
+            [
+              46,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              48,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              18,
+              2,
+              13,
+              15
+            ],
+            [
+              0,
+              0,
+              0,
+              46,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              8,
+              0,
+              34,
+              4
+            ],
+            [
+              0,
+              0,
+              4,
+              3,
+              8,
+              33
+            ]
+          ],
+          "correct": 225
+        },
+        "rotated": {
+          "accuracy": 0.6690140845070423,
+          "macro_f1": 0.6452514551880325,
+          "confusion_matrix": [
+            [
+              46,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              37,
+              11,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              23,
+              1,
+              11,
+              13
+            ],
+            [
+              0,
+              0,
+              0,
+              45,
+              0,
+              3
+            ],
+            [
+              0,
+              0,
+              8,
+              0,
+              33,
+              5
+            ],
+            [
+              0,
+              0,
+              5,
+              2,
+              9,
+              32
+            ]
+          ],
+          "correct": 190
+        },
+        "changed_predictions": 49,
+        "changed_by_observed_activity": [
+          0,
+          37,
+          5,
+          1,
+          1,
+          5
+        ],
+        "correct_to_wrong": 41,
+        "wrong_to_correct": 6
+      },
+      "gravity_relative": {
+        "original": {
+          "accuracy": 0.8661971830985915,
+          "macro_f1": 0.8654753198100175,
+          "confusion_matrix": [
+            [
+              41,
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              5,
+              43,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              35,
+              1,
+              7,
+              5
+            ],
+            [
+              0,
+              0,
+              1,
+              47,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              5,
+              0,
+              39,
+              2
+            ],
+            [
+              0,
+              0,
+              4,
+              1,
+              2,
+              41
+            ]
+          ],
+          "correct": 246
+        },
+        "rotated": {
+          "accuracy": 0.8661971830985915,
+          "macro_f1": 0.8654753198100175,
+          "confusion_matrix": [
+            [
+              41,
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              5,
+              43,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              35,
+              1,
+              7,
+              5
+            ],
+            [
+              0,
+              0,
+              1,
+              47,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              5,
+              0,
+              39,
+              2
+            ],
+            [
+              0,
+              0,
+              4,
+              1,
+              2,
+              41
+            ]
+          ],
+          "correct": 246
+        },
+        "changed_predictions": 0,
+        "changed_by_observed_activity": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "correct_to_wrong": 0,
+        "wrong_to_correct": 0
+      }
+    }
+  },
+  "paired_comparisons": {
+    "original": [
+      {
+        "reference": "imu",
+        "candidate": "gravity_relative",
+        "equal_person_accuracy_difference": 0.10763888888888888,
+        "percentile_95_interval": [
+          0.05902777777777777,
+          0.1597222222222222
+        ],
+        "participant_wins": 15,
+        "participant_ties": 7,
+        "participant_losses": 2,
+        "matched_windows": {
+          "both_correct": 210,
+          "both_wrong": 33,
+          "candidate_only_correct": 37,
+          "reference_only_correct": 6
+        }
+      },
+      {
+        "reference": "imu_gravity",
+        "candidate": "gravity_relative",
+        "equal_person_accuracy_difference": 0.06944444444444443,
+        "percentile_95_interval": [
+          0.02083333333333333,
+          0.12152777777777775
+        ],
+        "participant_wins": 15,
+        "participant_ties": 3,
+        "participant_losses": 6,
+        "matched_windows": {
+          "both_correct": 213,
+          "both_wrong": 25,
+          "candidate_only_correct": 34,
+          "reference_only_correct": 14
+        }
+      }
+    ],
+    "rotated": [
+      {
+        "reference": "imu",
+        "candidate": "gravity_relative",
+        "equal_person_accuracy_difference": 0.10763888888888888,
+        "percentile_95_interval": [
+          0.05902777777777777,
+          0.1597222222222222
+        ],
+        "participant_wins": 15,
+        "participant_ties": 7,
+        "participant_losses": 2,
+        "matched_windows": {
+          "both_correct": 210,
+          "both_wrong": 33,
+          "candidate_only_correct": 37,
+          "reference_only_correct": 6
+        }
+      },
+      {
+        "reference": "imu_gravity",
+        "candidate": "gravity_relative",
+        "equal_person_accuracy_difference": 0.1923611111111111,
+        "percentile_95_interval": [
+          0.14930555555555555,
+          0.2340277777777778
+        ],
+        "participant_wins": 22,
+        "participant_ties": 2,
+        "participant_losses": 0,
+        "matched_windows": {
+          "both_correct": 182,
+          "both_wrong": 29,
+          "candidate_only_correct": 65,
+          "reference_only_correct": 10
+        }
+      }
+    ]
+  },
+  "bootstrap": {
+    "resampling_unit": "participant",
+    "draws": 10000,
+    "seed": 42,
+    "estimand": "candidate minus reference accuracy, equal weight per participant",
+    "method": "Paired percentile bootstrap of held-out accuracies, no model refit"
+  },
+  "seed": 42,
+  "numpy": "2.3.5",
+  "scikit_learn": "1.8.0"
+}

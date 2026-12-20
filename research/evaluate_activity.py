@@ -15,10 +15,18 @@ from sklearn.model_selection import LeaveOneGroupOut
 ACTIVITIES = ("sit", "std", "wlk", "jog", "ups", "dws")
 FIELDS = ("subject_id", "activity", "timestamp_ms", "ax", "ay", "az")
 GYRO = ("gx", "gy", "gz")
+GRAVITY = ("gravity.x", "gravity.y", "gravity.z")
 UNITS = {"g": 9.80665, "m/s2": 1.0, "m/s²": 1.0}
 HZ = 50
 SIZE = 4 * HZ
 SEED = 42
+RESAMPLES = 10_000
+WIDTHS = {"acceleration": 6, "imu": 12, "imu_gravity": 15}
+
+
+def make_forest():
+    """Fresh model for each held-out participant and feature set."""
+    return RandomForestClassifier(n_estimators=100, random_state=SEED, class_weight="balanced")
 
 
 def features(axes):
@@ -44,13 +52,56 @@ def features(axes):
     ))
 
 
-def read_trial(path, unit, with_gyro=False):
+def gravity_direction(axes):
+    """Mean of the unit gravity vectors in device coordinates per full window."""
+    length = np.linalg.norm(axes, axis=1, keepdims=True)
+    if not np.isfinite(length).all() or np.any(length == 0):
+        raise ValueError("Gravity must have a nonzero, finite direction on each row")
+    unit = axes / length
+    return unit[:len(unit) // SIZE * SIZE].reshape(-1, SIZE, 3).mean(axis=1)
+
+
+def decompose(vector, gravity):
+    """Signed parallel component and unsigned transverse length per sample."""
+    length = np.linalg.norm(gravity, axis=-1, keepdims=True)
+    if not np.isfinite(length).all() or np.any(length == 0):
+        raise ValueError("Each sample requires a finite nonzero gravity vector")
+    direction = gravity / length
+    parallel = (vector * direction).sum(axis=-1)
+    # Taking the norm of the residual avoids cancellation in squared lengths.
+    horizontal = np.linalg.norm(vector - parallel[..., None] * direction, axis=-1)
+    return parallel, horizontal
+
+
+def scalar_features(signal):
+    """Mean, population SD, RMS first derivative and 3–8 Hz share per window."""
+    mean = signal.mean(axis=1)
+    centered = signal - mean[:, None]
+    derivative = np.diff(signal, axis=1) * HZ
+    power = np.abs(np.fft.rfft(centered * np.hanning(SIZE), axis=1)) ** 2
+    hz = np.fft.rfftfreq(SIZE, 1 / HZ)
+    band = (hz >= 0.5) & (hz <= 8)
+    denominator = power[:, band].sum(axis=1)
+    high = power[:, band & (hz >= 3)].sum(axis=1)
+    share = np.divide(high, denominator, out=np.zeros_like(high), where=denominator > 1e-12)
+    return np.column_stack((mean, signal.std(axis=1), np.sqrt((derivative ** 2).mean(axis=1)), share))
+
+
+def relative_summaries(acceleration, angular, gravity):
+    """Use the same four projected signals in benchmarking and new-cohort validation."""
+    signals = (*decompose(acceleration, gravity), *decompose(angular, gravity))
+    return np.column_stack([scalar_features(s) for s in signals])
+
+
+def read_trial(path, unit, with_gyro=False, with_gravity=False, relative=False, seen=None):
     """Select only input fields used for grouping, labeling or features."""
     samples = []
+    if relative:
+        with_gyro = with_gravity = True
     with path.open(encoding="utf-8-sig", newline="") as source:
         reader = csv.reader(source, strict=True)
         header = [x.strip().lower() for x in next(reader, [])]
-        required = FIELDS + GYRO if with_gyro else FIELDS
+        required = FIELDS + (GYRO if with_gyro or with_gravity else ()) + (GRAVITY if with_gravity else ())
         if any(header.count(k) != 1 for k in required):
             raise ValueError("Expected exactly one of each header " + ", ".join(required))
         indices = [header.index(k) for k in required]
@@ -79,10 +130,25 @@ def read_trial(path, unit, with_gyro=False):
     if (np.any(np.abs(np.diff(times) - step) > 2)
             or np.any(np.abs(times - times[0] - np.arange(len(times)) * step) > 2)):
         raise ValueError("Expected a 50 Hz grid with at most 2 ms interval error and drift")
+    # Compare raw complete windows before deriving features. Ignore identifiers
+    # and time offsets so renamed copies under another code cannot cross folds.
+    window_count = len(samples) // SIZE
+    raw = data[:window_count * SIZE, 1:].reshape(window_count, SIZE, -1)
+    if seen is not None:
+        for block in raw:
+            key = np.where(block == 0, 0.0, block).tobytes()
+            if seen.setdefault(key, group) != group:
+                raise ValueError("A complete sensor window appears under two participant codes")
     with np.errstate(over="ignore", invalid="ignore"):
         matrix = features(data[:, 1:4] * UNITS[unit])
-        if with_gyro:
+        if with_gyro or with_gravity:
             matrix = np.column_stack((matrix, features(data[:, 4:7])))
+        if relative:
+            matrix = np.column_stack((matrix, relative_summaries(
+                raw[:, :, :3] * UNITS[unit], raw[:, :, 3:6], raw[:, :, 6:]
+            )))
+        elif with_gravity:
+            matrix = np.column_stack((matrix, gravity_direction(data[:, 7:10])))
     if not np.isfinite(matrix).all() or np.max(np.abs(matrix)) > np.finfo(np.float32).max:
         raise ValueError("Measurements exceed the supported numeric range")
     return group, label, matrix, len(samples) % SIZE
@@ -96,17 +162,79 @@ def score(actual, predictions, labels):
     }
 
 
-def evaluate(folder, unit, with_gyro=False):
+def bootstrap_interval(delta):
+    """Percentile interval for the mean paired difference across people."""
+    rng = np.random.default_rng(SEED)
+    means = np.empty(RESAMPLES)
+    # Keep memory bounded for cohorts with many participants.
+    for start in range(0, RESAMPLES, 128):
+        size = min(128, RESAMPLES - start)
+        means[start:start + size] = rng.choice(delta, (size, len(delta))).mean(axis=1)
+    return np.percentile(means, [2.5, 97.5]).tolist()
+
+
+def paired_scores(y, groups, predictions, labels):
+    """Predictions occupy the same window positions in every condition."""
+    _, person = np.unique(groups, return_inverse=True)
+    windows = np.bincount(person)
+    correct = {name: pred == y for name, pred in predictions.items()}
+    accuracies = {
+        name: np.bincount(person, weights=mask) / windows
+        for name, mask in correct.items()
+    }
+    models = {
+        name: {
+            **score(y, pred, labels),
+            "correct": int(correct[name].sum()),
+            "equal_person_accuracy": float(accuracies[name].mean()),
+        }
+        for name, pred in predictions.items()
+    }
+    comparisons = []
+    names = list(predictions)
+    for i, candidate in enumerate(names):
+        for reference in names[:i]:
+            delta = accuracies[candidate] - accuracies[reference]
+            a, b = correct[reference], correct[candidate]
+            comparisons.append({
+                "reference": reference, "candidate": candidate,
+                "equal_person_accuracy_difference": float(delta.mean()),
+                "percentile_95_interval": bootstrap_interval(delta),
+                "participant_wins": int((delta > 0).sum()),
+                "participant_ties": int((delta == 0).sum()),
+                "participant_losses": int((delta < 0).sum()),
+                "matched_windows": {
+                    "both_correct": int((a & b).sum()), "both_wrong": int((~a & ~b).sum()),
+                    "candidate_only_correct": int((~a & b).sum()),
+                    "reference_only_correct": int((a & ~b).sum()),
+                },
+            })
+    return {
+        "models": models, "comparisons": comparisons,
+        "bootstrap": {
+            "resampling_unit": "participant", "draws": RESAMPLES, "seed": SEED,
+            "estimand": "candidate minus reference accuracy, equal weight per participant",
+            "method": "Paired percentile bootstrap of held-out accuracies, no model refit",
+        },
+    }
+
+
+def evaluate(folder, unit, with_gyro=False, compare=None):
     if unit not in UNITS:
         raise ValueError("Declare the input unit as g or m/s2")
+    if compare not in (None, "imu", "gravity", "relative") or (compare and with_gyro):
+        raise ValueError("Select a single mode, either --with-gyro or --compare imu|gravity|relative")
+    with_gravity = compare in ("gravity", "relative")
+    with_gyro = with_gyro or compare is not None
     paths = sorted(p for p in Path(folder).rglob("*") if p.is_file() and p.suffix.lower() == ".csv")
     if not paths:
         raise ValueError("No CSV trials found in the data directory")
     groups, targets, blocks = [], [], []
     dropped = 0
+    seen = {}
     for index, path in enumerate(paths, start=1):
         try:
-            group, label, matrix, remainder = read_trial(path, unit, with_gyro)
+            group, label, matrix, remainder = read_trial(path, unit, with_gyro, with_gravity, compare == "relative", seen)
         except (OSError, UnicodeError, csv.Error):
             raise ValueError(f"Trial {index} could not be read as UTF-8 CSV") from None
         except ValueError as exc:
@@ -125,34 +253,55 @@ def evaluate(folder, unit, with_gyro=False):
         if np.unique(groups[y == label]).size < 2:
             raise ValueError(f"Need at least two different participants for {label}")
 
-    predictions, baseline = np.empty_like(y), np.empty_like(y)
+    # Nested feature blocks keep the same observations and held-out people.
+    if compare == "relative":
+        widths = {"acceleration": 6, "imu": 12, "gravity_relative": 28}
+    elif compare:
+        widths = {name: width for name, width in WIDTHS.items() if width <= x.shape[1]}
+    else:
+        widths = {"random_forest": x.shape[1]}
+    predictions = {k: np.empty_like(y) for k in widths}
+    baseline = np.empty_like(y)
     for train, test in LeaveOneGroupOut().split(x, y, groups):
-        model = RandomForestClassifier(n_estimators=100, random_state=SEED, class_weight="balanced")
-        model.fit(x[train], y[train])
-        predictions[test] = model.predict(x[test])
+        for name, width in widths.items():
+            model = make_forest()
+            model.fit(x[train, :width], y[train])
+            predictions[name][test] = model.predict(x[test, :width])
         baseline[test] = max(labels, key=lambda k: np.sum(y[train] == k))
 
+    if compare:
+        scores = {"feature_counts": widths, **paired_scores(y, groups, predictions, labels)}
+    else:
+        scores = {"random_forest": score(y, predictions["random_forest"], labels)}
     return {
         "task": "activity recognition", "validation": "leave one participant out",
         "unit": unit, "sample_rate_hz": HZ, "window_samples": SIZE,
-        **({"gyroscope_unit": "rad/s", "feature_count": x.shape[1]} if with_gyro else {}),
+        **({"gyroscope_unit": "rad/s"} if with_gyro else {}),
+        **({"feature_count": x.shape[1]} if with_gyro and not compare else {}),
         "trials": len(paths), "participants": int(np.unique(groups).size),
         "windows": len(y), "unused_tail_samples": dropped,
         "labels": labels, "confusion_axes": "rows observed, columns predicted",
-        "random_forest": score(y, predictions, labels),
+        **scores,
         "training_majority": score(y, baseline, labels),
         "seed": SEED, "numpy": np.__version__, "scikit_learn": sklearn.__version__,
     }
+
+
+def add_sensor_options(parser):
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--with-gyro", action="store_true", help="Use acceleration and angular velocity in rad/s")
+    modes.add_argument("--compare", choices=("imu", "gravity", "relative"),
+                       help="Compare acceleration vs IMU, optionally adding device orientation or gravity-relative features")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="Directory containing one CSV per trial")
     parser.add_argument("--unit", choices=UNITS, required=True, help="Acceleration unit across all trials")
-    parser.add_argument("--with-gyro", action="store_true", help="Require and include gx, gy, gz in rad/s")
+    add_sensor_options(parser)
     args = parser.parse_args()
     try:
-        print(json.dumps(evaluate(args.directory, args.unit, args.with_gyro), indent=2, allow_nan=False))
+        print(json.dumps(evaluate(args.directory, args.unit, args.with_gyro, args.compare), indent=2, allow_nan=False))
     except ValueError as exc:
         parser.error(str(exc))
 

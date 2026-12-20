@@ -1,0 +1,331 @@
+{
+  "task": "activity recognition",
+  "validation": "leave one participant out",
+  "unit": "g",
+  "sample_rate_hz": 50,
+  "window_samples": 200,
+  "gyroscope_unit": "rad/s",
+  "trials": 144,
+  "participants": 24,
+  "windows": 286,
+  "unused_tail_samples": 216,
+  "labels": [
+    "sit",
+    "std",
+    "wlk",
+    "jog",
+    "ups",
+    "dws"
+  ],
+  "confusion_axes": "rows observed, columns predicted",
+  "feature_counts": {
+    "acceleration": 6,
+    "imu": 12,
+    "imu_gravity": 15
+  },
+  "models": {
+    "acceleration": {
+      "accuracy": 0.6958041958041958,
+      "macro_f1": 0.6947660429095978,
+      "confusion_matrix": [
+        [
+          32,
+          16,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          15,
+          33,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          30,
+          2,
+          8,
+          8
+        ],
+        [
+          0,
+          0,
+          0,
+          46,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          10,
+          0,
+          30,
+          7
+        ],
+        [
+          0,
+          0,
+          7,
+          1,
+          11,
+          28
+        ]
+      ],
+      "correct": 199,
+      "equal_person_accuracy": 0.6950757575757577
+    },
+    "imu": {
+      "accuracy": 0.7657342657342657,
+      "macro_f1": 0.7643847725964047,
+      "confusion_matrix": [
+        [
+          36,
+          12,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          16,
+          32,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          34,
+          2,
+          4,
+          8
+        ],
+        [
+          0,
+          0,
+          0,
+          46,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          4,
+          0,
+          39,
+          4
+        ],
+        [
+          0,
+          0,
+          8,
+          3,
+          4,
+          32
+        ]
+      ],
+      "correct": 219,
+      "equal_person_accuracy": 0.764520202020202
+    },
+    "imu_gravity": {
+      "accuracy": 0.8496503496503497,
+      "macro_f1": 0.8484037738407039,
+      "confusion_matrix": [
+        [
+          48,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          46,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          33,
+          2,
+          4,
+          9
+        ],
+        [
+          0,
+          0,
+          0,
+          46,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          5,
+          0,
+          37,
+          5
+        ],
+        [
+          0,
+          0,
+          8,
+          3,
+          3,
+          33
+        ]
+      ],
+      "correct": 243,
+      "equal_person_accuracy": 0.848169191919192
+    }
+  },
+  "comparisons": [
+    {
+      "reference": "acceleration",
+      "candidate": "imu",
+      "equal_person_accuracy_difference": 0.06944444444444443,
+      "percentile_95_interval": [
+        0.028093434343434334,
+        0.10795454545454546
+      ],
+      "participant_wins": 15,
+      "participant_ties": 5,
+      "participant_losses": 4,
+      "matched_windows": {
+        "both_correct": 191,
+        "both_wrong": 59,
+        "candidate_only_correct": 28,
+        "reference_only_correct": 8
+      }
+    },
+    {
+      "reference": "acceleration",
+      "candidate": "imu_gravity",
+      "equal_person_accuracy_difference": 0.15309343434343434,
+      "percentile_95_interval": [
+        0.09690656565656565,
+        0.211489898989899
+      ],
+      "participant_wins": 19,
+      "participant_ties": 3,
+      "participant_losses": 2,
+      "matched_windows": {
+        "both_correct": 192,
+        "both_wrong": 36,
+        "candidate_only_correct": 51,
+        "reference_only_correct": 7
+      }
+    },
+    {
+      "reference": "imu",
+      "candidate": "imu_gravity",
+      "equal_person_accuracy_difference": 0.0836489898989899,
+      "percentile_95_interval": [
+        0.04545454545454546,
+        0.12184343434343436
+      ],
+      "participant_wins": 15,
+      "participant_ties": 7,
+      "participant_losses": 2,
+      "matched_windows": {
+        "both_correct": 213,
+        "both_wrong": 37,
+        "candidate_only_correct": 30,
+        "reference_only_correct": 6
+      }
+    }
+  ],
+  "bootstrap": {
+    "resampling_unit": "participant",
+    "draws": 10000,
+    "seed": 42,
+    "estimand": "candidate minus reference accuracy, equal weight per participant",
+    "method": "Paired percentile bootstrap of held-out accuracies, no model refit"
+  },
+  "training_majority": {
+    "accuracy": 0.16783216783216784,
+    "macro_f1": 0.04790419161676646,
+    "confusion_matrix": [
+      [
+        48,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        48,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        48,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        48,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        47,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        47,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "seed": 42,
+  "numpy": "2.3.5",
+  "scikit_learn": "1.8.0",
+  "dataset": "MotionSense / A_DeviceMotion_data",
+  "trial_directories": [
+    "dws_11",
+    "ups_12",
+    "sit_13",
+    "std_14",
+    "wlk_15",
+    "jog_16"
+  ],
+  "sample_slice": [
+    100,
+    500
+  ],
+  "timing": "Nominal 50 Hz from sample indices, no device timestamps",
+  "axes": "userAcceleration.x/y/z (assumed g, gravity excluded) + rotationRate.x/y/z (assumed rad/s) + gravity.x/y/z (mean unit direction in device coordinates)"
+}
