@@ -1,0 +1,148 @@
+{
+  "task": "activity recognition",
+  "validation": "leave one participant out",
+  "unit": "g",
+  "sample_rate_hz": 50,
+  "window_samples": 200,
+  "gyroscope_unit": "rad/s",
+  "feature_count": 12,
+  "trials": 144,
+  "participants": 24,
+  "windows": 286,
+  "unused_tail_samples": 216,
+  "labels": [
+    "sit",
+    "std",
+    "wlk",
+    "jog",
+    "ups",
+    "dws"
+  ],
+  "confusion_axes": "rows observed, columns predicted",
+  "random_forest": {
+    "accuracy": 0.7657342657342657,
+    "macro_f1": 0.7643847725964047,
+    "confusion_matrix": [
+      [
+        36,
+        12,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        16,
+        32,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        34,
+        2,
+        4,
+        8
+      ],
+      [
+        0,
+        0,
+        0,
+        46,
+        0,
+        2
+      ],
+      [
+        0,
+        0,
+        4,
+        0,
+        39,
+        4
+      ],
+      [
+        0,
+        0,
+        8,
+        3,
+        4,
+        32
+      ]
+    ]
+  },
+  "training_majority": {
+    "accuracy": 0.16783216783216784,
+    "macro_f1": 0.04790419161676646,
+    "confusion_matrix": [
+      [
+        48,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        48,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        48,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        48,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        47,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        47,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "seed": 42,
+  "numpy": "2.3.5",
+  "scikit_learn": "1.8.0",
+  "dataset": "MotionSense / A_DeviceMotion_data",
+  "trial_directories": [
+    "dws_11",
+    "ups_12",
+    "sit_13",
+    "std_14",
+    "wlk_15",
+    "jog_16"
+  ],
+  "sample_slice": [
+    100,
+    500
+  ],
+  "timing": "Nominal 50 Hz from sample indices, no device timestamps",
+  "axes": "userAcceleration.x/y/z (assumed g, gravity excluded) + rotationRate.x/y/z (assumed rad/s)"
+}

@@ -1,0 +1,146 @@
+{
+  "task": "activity recognition",
+  "validation": "leave one participant out",
+  "unit": "g",
+  "sample_rate_hz": 50,
+  "window_samples": 200,
+  "trials": 144,
+  "participants": 24,
+  "windows": 286,
+  "unused_tail_samples": 216,
+  "labels": [
+    "sit",
+    "std",
+    "wlk",
+    "jog",
+    "ups",
+    "dws"
+  ],
+  "confusion_axes": "rows observed, columns predicted",
+  "random_forest": {
+    "accuracy": 0.6958041958041958,
+    "macro_f1": 0.6947660429095978,
+    "confusion_matrix": [
+      [
+        32,
+        16,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        15,
+        33,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        30,
+        2,
+        8,
+        8
+      ],
+      [
+        0,
+        0,
+        0,
+        46,
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        10,
+        0,
+        30,
+        7
+      ],
+      [
+        0,
+        0,
+        7,
+        1,
+        11,
+        28
+      ]
+    ]
+  },
+  "training_majority": {
+    "accuracy": 0.16783216783216784,
+    "macro_f1": 0.04790419161676646,
+    "confusion_matrix": [
+      [
+        48,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        48,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        48,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        48,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        47,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        47,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "seed": 42,
+  "numpy": "2.3.5",
+  "scikit_learn": "1.8.0",
+  "dataset": "MotionSense / A_DeviceMotion_data",
+  "trial_directories": [
+    "dws_11",
+    "ups_12",
+    "sit_13",
+    "std_14",
+    "wlk_15",
+    "jog_16"
+  ],
+  "sample_slice": [
+    100,
+    500
+  ],
+  "timing": "Nominal 50 Hz from sample indices, no device timestamps",
+  "axes": "userAcceleration.x/y/z (assumed g), excludes gravity"
+}
