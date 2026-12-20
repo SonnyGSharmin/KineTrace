@@ -27,8 +27,8 @@ const phases = [
   },
   {
     name: "Compare and export", tag: "Step 04",
-    desc: "Use a second recording from the same activity and device placement. Export the measurements and processing settings for later review.",
-    meta: ["Paired trials", "Window CSV", "JSON report"],
+    desc: "Compare two trials or build a baseline from three separate recordings. Save session summaries to compare later measurements with that baseline.",
+    meta: ["Paired trials", "Session history", "CSV and JSON"],
   },
 ];
 
@@ -102,6 +102,7 @@ function Index() {
               <p>A single number can hide a change that lasts only a few seconds. Signal Lab lets you inspect the samples behind each measurement and repeat the analysis with a different filter.</p>
               <p>This research fork builds on Advait Patel’s KineTrace. Its measurements describe sensor motion. They do not diagnose disease or estimate a person’s future risk of falling.</p>
               <div className="flex flex-wrap gap-5 text-sm underline underline-offset-4">
+                <a href="https://github.com/SonnyGSharmin/KineTrace/blob/main/research/gravity-frame.md">Activity recognition experiment</a>
                 <a href="https://github.com/SonnyGSharmin/KineTrace">Research fork on GitHub</a>
                 <a href="https://github.com/advaitpatel-official/KineTrace">Original repository</a>
                 <a href="/files/KineTrace_Project_Outline.pdf">Original project outline</a>

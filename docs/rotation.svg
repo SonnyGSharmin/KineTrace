@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="452" viewBox="0 0 1120 452" role="img" aria-labelledby="title desc">
+<title id="title">Six-activity recognition with and without a simulated quarter-turn</title>
+<desc id="desc">The gravity-relative classifier correctly identified 247 of 286 activity windows in both views. The device-axis model fell from 79.37% to 67.13%. Walking was the most difficult activity for the gravity-relative classifier.</desc>
+<g font-family="DejaVu Sans, Arial, sans-serif">
+<rect x="0" y="0" width="1120.0" height="452" rx="15" fill="#f5f8f8"/>
+<text x="30" y="42" fill="#1c3538" font-size="27" font-weight="700" text-anchor="start">Activity recognition after a simulated 90° turn</text>
+<text x="30" y="72" fill="#455f62" font-size="16" font-weight="400" text-anchor="start">24 participants   /   143 trials   /   286 four-second windows   /   Each person held out in turn</text>
+<rect x="30" y="92" width="1060.0" height="1" rx="0" fill="#cadbd9"/>
+<text x="30" y="128" fill="#1c3538" font-size="19" font-weight="700" text-anchor="start">Accuracy by model</text>
+<rect x="263" y="115" width="14.0" height="14" rx="2" fill="#08695f"/>
+<text x="285" y="128" fill="#455f62" font-size="15" font-weight="400" text-anchor="start">Recorded axes</text>
+<rect x="425" y="115" width="14.0" height="14" rx="2" fill="#6564b3"/>
+<text x="448" y="128" fill="#455f62" font-size="15" font-weight="400" text-anchor="start">Rotated axes</text>
+<rect x="234.0" y="155" width="1.0" height="219" rx="0" fill="#d4dfdf"/>
+<text x="234.0" y="394" fill="#455f62" font-size="13" font-weight="400" text-anchor="middle">0%</text>
+<rect x="312.75" y="155" width="1.0" height="219" rx="0" fill="#d4dfdf"/>
+<text x="312.75" y="394" fill="#455f62" font-size="13" font-weight="400" text-anchor="middle">25%</text>
+<rect x="391.5" y="155" width="1.0" height="219" rx="0" fill="#d4dfdf"/>
+<text x="391.5" y="394" fill="#455f62" font-size="13" font-weight="400" text-anchor="middle">50%</text>
+<rect x="470.25" y="155" width="1.0" height="219" rx="0" fill="#d4dfdf"/>
+<text x="470.25" y="394" fill="#455f62" font-size="13" font-weight="400" text-anchor="middle">75%</text>
+<rect x="549.0" y="155" width="1.0" height="219" rx="0" fill="#d4dfdf"/>
+<text x="549.0" y="394" fill="#455f62" font-size="13" font-weight="400" text-anchor="middle">100%</text>
+<text x="30" y="196" fill="#1c3538" font-size="16" font-weight="400" text-anchor="start">Acceleration + gyro</text>
+<rect x="234" y="171" width="237.9" height="17" rx="3" fill="#08695f"/>
+<text x="480.9020979020979" y="185" fill="#08695f" font-size="15" font-weight="700" text-anchor="start">75.52%</text>
+<rect x="234" y="195" width="237.9" height="17" rx="3" fill="#6564b3"/>
+<text x="480.9020979020979" y="209" fill="#6564b3" font-size="15" font-weight="700" text-anchor="start">75.52%</text>
+<text x="30" y="269" fill="#1c3538" font-size="16" font-weight="400" text-anchor="start">Add phone tilt</text>
+<rect x="234" y="244" width="250.0" height="17" rx="3" fill="#08695f"/>
+<text x="493.0174825174825" y="258" fill="#08695f" font-size="15" font-weight="700" text-anchor="start">79.37%</text>
+<rect x="234" y="268" width="211.5" height="17" rx="3" fill="#6564b3"/>
+<text x="454.46853146853147" y="282" fill="#6564b3" font-size="15" font-weight="700" text-anchor="start">67.13%</text>
+<text x="30" y="342" fill="#1c3538" font-size="16" font-weight="700" text-anchor="start">Relative to gravity</text>
+<rect x="234" y="317" width="272.0" height="17" rx="3" fill="#08695f"/>
+<text x="515.0454545454545" y="331" fill="#08695f" font-size="15" font-weight="700" text-anchor="start">86.36%</text>
+<rect x="234" y="341" width="272.0" height="17" rx="3" fill="#6564b3"/>
+<text x="515.0454545454545" y="355" fill="#6564b3" font-size="15" font-weight="700" text-anchor="start">86.36%</text>
+<rect x="595" y="111" width="1.0" height="278" rx="0" fill="#cadbd9"/>
+<text x="620" y="128" fill="#1c3538" font-size="19" font-weight="700" text-anchor="start">Gravity-relative model</text>
+<text x="1087" y="128" fill="#455f62" font-size="14" font-weight="400" text-anchor="end">Correct / total</text>
+<text x="621" y="173" fill="#1c3538" font-size="16" font-weight="400" text-anchor="start">Sitting</text>
+<rect x="744" y="159" width="240.0" height="14" rx="3" fill="#d7e5e4"/>
+<rect x="744" y="159" width="210.0" height="14" rx="3" fill="#08695f"/>
+<text x="1084" y="172" fill="#08695f" font-size="16" font-weight="700" text-anchor="end">42 / 48</text>
+<text x="621" y="213" fill="#1c3538" font-size="16" font-weight="400" text-anchor="start">Standing</text>
+<rect x="744" y="199" width="240.0" height="14" rx="3" fill="#d7e5e4"/>
+<rect x="744" y="199" width="215.0" height="14" rx="3" fill="#08695f"/>
+<text x="1084" y="212" fill="#08695f" font-size="16" font-weight="700" text-anchor="end">43 / 48</text>
+<text x="621" y="253" fill="#1c3538" font-size="16" font-weight="400" text-anchor="start">Walking</text>
+<rect x="744" y="239" width="240.0" height="14" rx="3" fill="#d7e5e4"/>
+<rect x="744" y="239" width="175.0" height="14" rx="3" fill="#08695f"/>
+<text x="1084" y="252" fill="#08695f" font-size="16" font-weight="700" text-anchor="end">35 / 48</text>
+<text x="621" y="293" fill="#1c3538" font-size="16" font-weight="400" text-anchor="start">Jogging</text>
+<rect x="744" y="279" width="240.0" height="14" rx="3" fill="#d7e5e4"/>
+<rect x="744" y="279" width="235.0" height="14" rx="3" fill="#08695f"/>
+<text x="1084" y="292" fill="#08695f" font-size="16" font-weight="700" text-anchor="end">47 / 48</text>
+<text x="621" y="333" fill="#1c3538" font-size="16" font-weight="400" text-anchor="start">Stairs up</text>
+<rect x="744" y="319" width="240.0" height="14" rx="3" fill="#d7e5e4"/>
+<rect x="744" y="319" width="203.5" height="14" rx="3" fill="#08695f"/>
+<text x="1084" y="332" fill="#08695f" font-size="16" font-weight="700" text-anchor="end">39 / 46</text>
+<text x="621" y="373" fill="#1c3538" font-size="16" font-weight="400" text-anchor="start">Stairs down</text>
+<rect x="744" y="359" width="240.0" height="14" rx="3" fill="#d7e5e4"/>
+<rect x="744" y="359" width="205.0" height="14" rx="3" fill="#08695f"/>
+<text x="1084" y="372" fill="#08695f" font-size="16" font-weight="700" text-anchor="end">41 / 48</text>
+<text x="30" y="430" fill="#455f62" font-size="15" font-weight="400" text-anchor="start">MotionSense  •  18–26 s excerpts at nominal 50 Hz. The same recordings were tested twice using different coordinates.</text>
+</g></svg>

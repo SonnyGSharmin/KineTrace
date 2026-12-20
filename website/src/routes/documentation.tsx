@@ -37,8 +37,9 @@ const homePage: DocPage = {
     {
       "heading": "Bring your own recording",
       "copy": [
-        "Import one trial, select its acceleration units and assign the activity if known. The first successful import clears both examples. You can also record from compatible phone browsers.",
-        "Use Compare trials to add a reference. Both recordings use the same filter and remain in memory until replaced, reset or reloaded."
+        "Import one trial, select its acceleration units and assign the activity if known. Loading a real trial clears both examples. You can also record from compatible phone browsers.",
+        "Use Compare trials to add a reference. Both recordings use the same filter and remain in memory until replaced, reset or reloaded.",
+        "For repeated recordings, select Sessions and add three separate trials to establish a baseline. Use the same person, activity, setup and filter. Save the series before reloading. You can reopen its summaries after importing a real trial."
       ]
     },
     {
@@ -88,7 +89,7 @@ const docGroups: DocGroup[] = [
           {
             "heading": "What gets recorded",
             "copy": [
-              "Choose the duration, then start recording. If prompted, allow motion access. Keep the page visible and the screen on. The device sets its own sample rate.",
+              "Choose a duration and allow time to position the phone. The optional delay starts after permission is granted. If prompted, allow motion access. Keep the page visible and the screen on. The device sets its own sample rate.",
               "The accelerometer includes gravity. Rotation is recorded in radians per second only when all samples supply it. A skipped or interrupted session can fail quality checks."
             ]
           },
@@ -130,7 +131,7 @@ const docGroups: DocGroup[] = [
             "heading": "Frequency spectrum",
             "copy": [
               "Each four-second segment uses a Hann taper. The power spectrum sums power across axes. Peak is the strongest bin between 0.5 and 8 Hz. The share is the fraction of that band’s power between 3 and 8 Hz.",
-              "Selecting a window focuses the waveform. The summary and spectrum continue to describe the whole trial."
+              "Choose a column in Frequency over time to zoom the waveform and spectrum together. The four summary measurements continue to describe the whole trial. Darker bands indicate greater power relative to the strongest bin in this recording."
             ]
           }
         ]

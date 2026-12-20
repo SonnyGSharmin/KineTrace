@@ -29,6 +29,12 @@ The fork replaces each import atomically after validation. The first successful 
 - **Frequency.** Each nominal four-second window has a periodic Hann taper. Evaluate the Fourier transform on a 0.25 Hz grid through 10 Hz. Sum one-sided power densities across the three axes. Taking a magnitude before the transform can double the frequency of a signed oscillation. Windows overlap by about half. The last one aligns to the end, weighted by the fraction of a full hop advanced.
 - **Interpretation.** Peak means the strongest 0.5–8 Hz bin. The reported percentage is power in 3–8 Hz divided by power in 0.5–8 Hz. The outline discusses a different denominator. This bounded share is easier to compare when low-frequency power is small. A flat signal has no defined peak or percentage. A high share alone does not identify the cause of the oscillation.
 
+## Follow-up experiments
+
+The [paired comparison](../research/README.md) tests how many participants benefit from adding gyroscope and gravity data. The [first rotation experiment](../research/transfer.md) exposes sensitivity to phone tilt. A [later comparison](../research/gravity-frame.md) uses signed motion along gravity and the size of perpendicular motion to remove that device-axis dependency. Both rotation experiments change coordinates in software. They use the same participants.
+
+The lab also shows a time-frequency map and a selected-window spectrum. Sessions holds the first three full-trial summaries fixed so that later measurements cannot move their own baseline. Its rate, duration and quality limits are documented in the [session guide](../README.md#compare-sessions-over-time). Comparing three trials is only a starting point for measuring repeatability.
+
 ## Where to take the research
 
 1. **Repeat the paired benchmark on untouched trials.** The [two-sensor result](../research/README.md) is promising. Freeze the features and protocol before the next evaluation. Check errors by activity, device and participant. Keep repeated recordings of the same person together.
