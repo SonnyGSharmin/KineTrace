@@ -48,3 +48,12 @@ yarn-error.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Local research recordings, ledgers, exported reports and packaged lab
+/raw_data/
+/processed_data/
+/output/
+/KineTrace_Subject_Ledger.*
+/activity*.json
+/kinetrace-*.json
+/KineTrace-Signal-Lab.html
