@@ -77,21 +77,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "KineTrace — Understand Your Movement Health" },
-      { name: "description", content: "Turn your phone into a movement health tracker. KineTrace gives you a simple stability score from your everyday movements — no special equipment needed." },
+      { title: "KineTrace · Motion analysis research" },
+      { name: "description", content: "Inspect acceleration, jerk and frequency patterns in two recordings with KineTrace Signal Lab." },
       { name: "author", content: "KineTrace" },
       { property: "og:site_name", content: "KineTrace" },
-      { property: "og:title", content: "KineTrace — Understand Your Movement Health" },
-      { property: "og:description", content: "Turn your phone into a movement health tracker. KineTrace gives you a simple stability score from your everyday movements — no special equipment needed." },
+      { property: "og:title", content: "KineTrace · Motion analysis research" },
+      { property: "og:description", content: "Inspect acceleration, jerk and frequency patterns in two recordings with KineTrace Signal Lab." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "google-site-verification", content: "g__gNiqRE1GUOb3QlizlGAih3G3P5sOYo_pRUqp0K3E" },
-      { name: "keywords", content: "KineTrace, movement health, stability score, balance test, fall prevention, phone sensor, movement tracking, health monitoring" },
-      { property: "og:url", content: "https://kinetrace.netlify.app/" },
-      { property: "og:image", content: "https://kinetrace.netlify.app/og-image.png" },
-      { name: "twitter:title", content: "KineTrace — Understand Your Movement Health" },
-      { name: "twitter:description", content: "Turn your phone into a movement health tracker. KineTrace gives you a simple stability score from your everyday movements — no special equipment needed." },
-      { name: "twitter:image", content: "https://kinetrace.netlify.app/og-image.png" },
+      { name: "keywords", content: "KineTrace, IMU, accelerometer, motion analysis, activity recognition" },
+      { name: "twitter:title", content: "KineTrace · Motion analysis research" },
+      { name: "twitter:description", content: "Inspect acceleration, jerk and frequency patterns in two recordings with KineTrace Signal Lab." },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -100,7 +96,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "manifest", href: "/manifest.json" },
       { rel: "apple-touch-icon", href: "/icon-192x192.png", sizes: "192x192" },
       { rel: "theme-color", content: "#ffffff" },
-      { rel: "canonical", href: "https://kinetrace.netlify.app/" },
       { rel: "preload", as: "image", href: "/hero-1.jpg" },
       { rel: "stylesheet", href: "https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -122,14 +117,13 @@ function RootShell({ children }: { children: ReactNode }) {
       {
         "@type": "WebSite",
         "name": "KineTrace",
-        "url": "https://kinetrace.netlify.app/"
       },
       {
         "@type": "SoftwareApplication",
         "name": "KineTrace",
         "operatingSystem": "Web Browser",
-        "applicationCategory": "HealthApplication",
-        "description": "Turn your phone into a movement health tracker. Get a simple stability score from your everyday movements.",
+        "applicationCategory": "EducationalApplication",
+        "description": "Explore changes in motion using time and frequency analysis.",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -146,7 +140,7 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <title>KineTrace — Understand Your Movement Health</title>
+        <title>KineTrace · Motion analysis research</title>
         <meta name="theme-color" content="#ffffff" />
         <script
           dangerouslySetInnerHTML={{

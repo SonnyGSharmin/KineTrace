@@ -3,8 +3,7 @@ export function ContactSection() {
     <section id="contact" className="scroll-mt-24 px-6 pt-12 pb-8 md:pb-16 md:px-12">
       <div className="mx-auto max-w-6xl">
         <p className="w-full text-foreground/75">
-          Have a question or want to collaborate? Want to share your experience? Thinking about how KineTrace could help someone you care about? we would love to hear from you — reach out anytime.
-        </p>
+          Advait Patel created the original KineTrace project. The links below refer to the original author. For changes in this research fork, visit the <a href="https://github.com/SonnyGSharmin/KineTrace" className="underline">fork on GitHub</a>. Do not post personal recordings.</p>
 
         <div className="mt-16 hairline-t">
           <div className="grid grid-cols-12 gap-4 py-6">

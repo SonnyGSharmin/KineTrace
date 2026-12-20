@@ -6,7 +6,7 @@ export function Footer() {
           <div className="hairline-t py-6 text-xs text-muted-foreground leading-relaxed space-y-3">
               <p className="font-semibold text-foreground">Important Note</p>
             <p>
-              KineTrace is an experimental research tool, <strong>not</strong> a medical device. It is designed to give you insight into your movement health, but it cannot diagnose conditions, predict falls with certainty, or replace a professional medical evaluation. Always consult a qualified healthcare provider for medical advice.
+              This research fork measures motion. Do not use its outputs to diagnose a condition, predict falls or make treatment decisions.
             </p>
             <p>
               Any physical activities you perform while using KineTrace — such as walking, running, or climbing stairs — carry inherent risk. You are responsible for your own safety. KineTrace and its creators shall not be liable for any injuries or damages resulting from your use of the tool.
@@ -26,14 +26,14 @@ export function Footer() {
             <div className="max-w-md text-xs text-muted-foreground">
               © KineTrace {new Date().getFullYear()}. Research prototype.
               <br />
-              Built on blended UCI HAR + MotionSense datasets.
+              Based on Advait Patel’s original KineTrace project.
             </div>
             <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground md:text-right">
-              v0.1
+              Research fork
             </div>
           </div>
           <svg
-            aria-hiddenF
+            aria-hidden="true"
             viewBox="0 0 1000 220"
             preserveAspectRatio="xMidYMid meet"
             className="mt-8 block w-full select-none"
