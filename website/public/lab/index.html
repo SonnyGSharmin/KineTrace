@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Signal Lab · KineTrace</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<svg style="display:none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="upload" viewBox="0 0 24 24"><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4M12 15V3M7 8l5-5 5 5"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+  <symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+  <symbol id="wave" viewBox="0 0 24 24"><path d="M2 12h4l3-9 5 18 3-9h5"/></symbol>
+  <symbol id="bar" viewBox="0 0 24 24"><path d="M4 19v-5m4 5V8m4 11V3m4 16V9m4 10v-6"/></symbol>
+</svg>
+<header><div class="wrap row">
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect x="0" y="0" width="36" height="36" fill="#0b6359" rx="10"/><path d="M7 18h4l3-10 6 20 3-10h6" stroke="#bffbe8" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>KineTrace<span>Signal Lab</span></div>
+  <div class="actions"><span class="local"><svg><use href="#lock"/></svg> On this device</span>
+  <button id="methods" class="plain"><svg><use href="#book"/></svg> Methods</button></div>
+</div></header>
+<main class="wrap">
+  <noscript>Enable JavaScript or open this HTML file in a browser to analyze motion.</noscript>
+  <section class="heading row">
+    <div><h1>Motion analysis</h1><p>Inspect a recording or compare two trials.</p></div>
+    <div class="actions">
+      <button id="record"><svg><use href="#phone"/></svg>Record</button>
+      <button id="import" class="primary"><svg><use href="#upload"/></svg>Import file</button>
+      <button id="export"><svg><use href="#download"/></svg>Export</button>
+    </div>
+  </section>
+  <section class="row ribbon">
+    <div class="summary">
+      <span class="tag" id="source">Demo</span>
+      <strong id="name"></strong>
+      <span id="info"></span>
+    </div>
+    <div class="actions">
+      <label class="filter">Filter
+        <select id="filter"><option value="raw">Unfiltered</option><option value="median">Median · 3 samples</option><option value="lowpass">Low-pass · 8 Hz</option></select>
+      </label>
+      <button id="reset" class="plain" hidden>Return to demo</button>
+    </div>
+  </section>
+  <div id="warning" role="alert" hidden></div>
+  <section class="metrics panel" id="metrics" aria-label="Full recording metrics"></section>
+  <section class="charts">
+    <article class="panel plot">
+      <div class="row">
+        <h2><svg><use href="#wave"/></svg>Acceleration</h2>
+        <div id="axes" class="switch" aria-label="Displayed signal">
+          <button data-axis="x" aria-pressed="true">X</button><button data-axis="y">Y</button><button data-axis="z">Z</button><button data-axis="mag">|a|</button>
+        </div>
+      </div>
+      <div class="row subtitle"><span id="axisLabel"></span><button id="unzoom" hidden class="text">Show full recording</button></div>
+      <div class="chart"><canvas id="waveform" aria-label="Acceleration by time in seconds"></canvas><output hidden></output></div>
+      <p class="caption" id="waveCaption"></p>
+    </article>
+    <article class="panel plot">
+      <div class="row"><h2><svg><use href="#bar"/></svg>Power spectrum</h2></div>
+      <div class="row subtitle"><span>All axes · (m/s²)²/Hz</span><span class="legend">3–8 Hz</span></div>
+      <div class="chart"><canvas id="spectrum" aria-label="Mean power spectral density by frequency in hertz"></canvas><output hidden></output></div>
+      <p class="caption" id="spectrumCaption"></p>
+    </article>
+  </section>
+  <section class="panel drill">
+    <div class="tabs" id="tabs">
+      <button data-tab="windows" aria-pressed="true">Windows <span id="nwin"></span></button>
+      <button data-tab="compare">Compare trials</button>
+      <button data-tab="quality">Signal quality</button>
+    </div>
+    <section id="windows">
+      <div class="row help"><p>Choose a time range to focus the waveform. The summary covers the full trial.</p><button id="windowExport" class="text">Save CSV <svg><use href="#download"/></svg></button></div>
+      <div class="scroll"><table><thead><tr><th>Time (s)</th><th>Peak (Hz)</th><th>Acceleration RMS (m/s²)</th><th>Jerk RMS (m/s³)</th><th>3–8 Hz share</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="pages" id="pages" hidden><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>
+    </section>
+    <section id="compare" hidden>
+      <div class="row help"><p id="comparisonText"></p><div class="actions"><button id="swap">Swap trials</button><button id="reference" class="primary">Add reference</button><button id="remove" class="plain">Remove</button></div></div>
+      <div id="paired"><div class="scroll"><table><thead><tr><th>Measurement</th><th>Active</th><th>Reference</th><th>Active − reference</th></tr></thead><tbody id="deltas"></tbody></table></div>
+      <p class="note" id="pairNote"></p></div>
+    </section>
+    <section id="quality" hidden>
+      <div class="row help"><p>Timing checks describe the sensor stream. They do not assess movement quality.</p></div>
+      <dl id="checks"></dl>
+    </section>
+  </section>
+  <footer><span>Research use only. These measurements cannot diagnose a condition or predict falls.</span><button id="about" class="text">About KineTrace</button></footer>
+</main>
+<dialog id="modal" aria-labelledby="title">
+  <div class="row"><h2 id="title"></h2><button class="plain close" id="close" aria-label="Close">×</button></div>
+  <section id="loadPane">
+    <div id="fileInput">
+      <p>Choose a single CSV, comma-separated TXT or JSON array. Each row needs <code>timestamp_ms,ax,ay,az</code>. Optional rotation channels are <code>gx,gy,gz</code>.</p>
+      <p>Use at least 4 seconds at 20–500 Hz. Limit files to under 32 MiB and 250,000 rows. For an original MotionSense CSV, select its 50 Hz preset below.</p>
+      <label>Recording <input type="file" id="file" accept=".csv,.txt,.json"></label>
+      <div class="fields">
+        <label>Acceleration or preset<select id="unit"><option value="">Choose units</option><option>g</option><option>m/s²</option><option value="motionsense">MotionSense · 50 Hz</option></select></label>
+        <label>Gyroscope<select id="gyroUnit"><option>Unspecified</option><option>rad/s</option><option>°/s</option></select></label>
+      </div>
+    </div>
+    <div id="phoneInput">
+      <p>Use a compatible phone on HTTPS. Starting requests access to motion sensors. Keep this tab visible and the screen on.</p>
+      <p>The browser sets the sample rate. A recording includes acceleration with gravity and rotation when available.</p>
+      <label>Duration<select id="seconds"><option value="10">10 seconds</option><option selected value="30">30 seconds</option><option value="60">60 seconds</option></select></label>
+    </div>
+    <label>Activity label<select id="activity"></select></label>
+    <label id="destinationLabel">Load as<select id="destination"><option value="active">Active trial</option><option value="reference">Reference trial</option></select></label>
+    <p id="policy"></p>
+    <div class="row"><button class="text" id="example">Example CSV (g)</button><button class="primary" id="submit"></button></div>
+  </section>
+  <section id="recordPane" hidden><progress id="progress" value="0" max="30"></progress><p id="elapsed" role="status"></p><button id="stop">Cancel recording</button></section>
+  <section id="exportPane" class="choices" hidden>
+    <p>Save a copy to this device. The report excludes filenames and raw traces.</p>
+    <button id="report">Analysis report <span>JSON · both trials if present</span></button>
+    <button id="byWindow">Window metrics <span>CSV · active trial</span></button>
+    <button id="raw">Sensor channels <span id="rawLabel"></span></button>
+    <p>Raw exports include timestamps and motion samples. Keep personal recordings private.</p>
+  </section>
+  <section id="methodPane" hidden>
+    <h3>What does the demo show?</h3>
+    <p>Both simulations contain a 2 Hz rhythm. One adds a 5 Hz oscillation between 8 and 16 seconds. Compare the trials, then select the 10.00–13.98 s window to see the burst.</p>
+    <h3>Timing and filters</h3>
+    <p>Sample rate comes from the elapsed milliseconds. Each axis is interpolated onto an even grid. Choose no filter, a 3-sample median or a second-order Butterworth low-pass at 8 Hz applied forward and backward. The same filter applies to both trials.</p>
+    <h3>Time domain</h3>
+    <p>Dynamic acceleration is the root mean square (RMS) of the vector after subtracting each axis mean. Jerk is the RMS of successive acceleration differences divided by elapsed sample time. Rotation of the device and sampling noise can affect both.</p>
+    <h3>Frequency domain</h3>
+    <p>We sum power across centered X, Y and Z axes. The spectrum averages Hann-tapered windows of about 4 seconds, with 50% overlap and a final window aligned to the end. A shorter final hop receives proportionally less weight. Peak frequency is the strongest bin in 0.5–8 Hz. Band share divides 3–8 Hz power by 0.5–8 Hz power. A dash means no measurable power in that range.</p>
+    <p>These values describe sensor motion. A peak does not establish a step rate or a tremor. Compare recordings made with the same device, placement, activity and sampling rate.</p>
+  </section>
+  <section id="aboutPane" hidden>
+    <p>Signal Lab is part of the <a href="https://github.com/SonnyGSharmin/KineTrace" target="_blank" rel="noopener noreferrer">KineTrace research fork</a>. It processes each trial in memory without sending recordings to a server. Returning to the demo or reloading clears both trials.</p>
+    <p>Required Notice: Copyright Advait Patel, (https://advaitpatel.netlify.app/)</p>
+    <p><a href="https://polyformproject.org/licenses/noncommercial/1.0.0/" target="_blank" rel="noopener noreferrer">PolyForm Noncommercial License 1.0.0</a></p>
+  </section>
+  <section id="clearPane" hidden><p>This clears both trials from memory. Save any recordings you need before continuing.</p><button id="confirmReset" class="primary">Clear and load demo</button></section>
+  <p role="alert" id="error" hidden></p>
+</dialog>
+<script src="files.js"></script>
+<script src="signal.js"></script>
+<script src="capture.js"></script>
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
