@@ -66,6 +66,20 @@ class ClassifyTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "columns"):
             c.read_trial(self.path, "linear-si")
 
+    def test_explicit_linear_channel_preserves_a_high_mean_motion_window(self):
+        # High mean is ambiguous in generic inputs but must not silently
+        # remove part of a recording that already separates gravity.
+        rows = [[i, row[1] / 9.80665 + (0.7 if i >= 200 else 0), *row[2:]]
+                for i, row in enumerate(self.rows)]
+        self.write(rows, ("", *c.tr.COLUMNS))
+        signals, tail = c.read_trial(self.path, "motionsense", True)
+        self.assertEqual(tail, 7)
+        self.assertEqual(c.offset_windows(signals), [1])
+        self.assertEqual(len(signals), 2)
+        self.write([[i * 20, ax * 9.80665, *rest] for i, ax, *rest in rows])
+        with self.assertRaisesRegex(ValueError, "0.5 g"):
+            c.read_trial(self.path, "linear-si", True)
+
     def test_leakage_guard_catches_offset_inputs(self):
         train = np.random.default_rng(11).normal(size=(3, 200, 9))
         query = train.reshape(-1, 9)[100:500, :6].reshape(2, 200, 6).copy()
@@ -93,7 +107,12 @@ class ClassifyTest(unittest.TestCase):
 
     @unittest.skipUnless(DATA.exists(), "MotionSense reference tree unavailable")
     def test_real_held_out_jogging_excerpt(self):
-        # Prefix matches the same 1,900 samples in the full and abbreviated copies.
+        full = c.classify(DATA / "jog_9/sub_1.csv", "motionsense", root=DATA, exclude=1, relative=True)
+        self.assertEqual(full["trial"]["activity"], "jog")
+        self.assertEqual(len(full["windows"]), 24)
+        self.assertEqual(full["unused_tail_samples"], 61)
+        self.assertEqual(full["review"]["high_mean_start_samples"], list(range(1800, 3200, 200)))
+        # Also cover an excerpt shorter than the high-mean portion.
         with (DATA / "jog_9/sub_1.csv").open() as source:
             self.path.write_text("".join(islice(source, 1901)))
         for relative, width in [(False, 12), (True, 28)]:

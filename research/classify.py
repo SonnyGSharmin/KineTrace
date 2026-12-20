@@ -20,6 +20,11 @@ SI = ev.FIELDS[2:] + ev.GYRO
 FORMATS = ("motionsense", "linear-si")
 
 
+def offset_windows(windows):
+    """Return 0-based windows with a large mean vector in presumed linear acceleration."""
+    return np.flatnonzero(np.linalg.norm(windows[:, :, :3].mean(axis=1), axis=1) > 0.5).tolist()
+
+
 def read_trial(path, fmt, relative=False):
     """Return complete windows in MotionSense units, plus dropped tail length."""
     if fmt not in FORMATS:
@@ -71,7 +76,9 @@ def read_trial(path, fmt, relative=False):
         xyz = windows[:, :, start:start + 3]
         if np.any(np.all(xyz == xyz[:, :1, :], axis=(1, 2))):
             raise ValueError("A window contains a flat accelerometer or gyroscope signal")
-    if np.any(np.linalg.norm(windows[:, :, :3].mean(axis=1), axis=1) > 0.5):
+    # MotionSense explicitly separates userAcceleration and gravity. Its real
+    # jogging trials can exceed this engineering threshold during valid movement.
+    if not native and offset_windows(windows):
         raise ValueError("Mean acceleration exceeds 0.5 g. Check units and remove gravity before use.")
     return windows, tail
 
@@ -124,6 +131,11 @@ def classify(path, fmt, *, root=ROOT, relative=False, exclude=None):
         "training_participants": len(np.unique(reference.people[keep])), "training_windows": len(x),
         "sample_rate_hz": ev.HZ, "timing": "nominal" if fmt == "motionsense" else "timestamp_ms",
         "window_samples": ev.SIZE, "unused_tail_samples": tail, "seed": ev.SEED,
+        "review": {
+            "offset_threshold_g": 0.5,
+            "high_mean_start_samples": [i * ev.SIZE for i in offset_windows(query)],
+            "handling": "Flagged windows retained" if fmt == "motionsense" else "Reject high mean",
+        },
         "support_definition": "Uncalibrated forest support. Trial label uses mean class support across windows.",
         "trial": winner(support.mean(axis=0)),
         "windows": [{"start_sample": i * ev.SIZE, **winner(row)} for i, row in enumerate(support)],

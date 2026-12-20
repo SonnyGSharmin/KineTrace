@@ -12,7 +12,7 @@ python research/classify.py data/MotionSense/A_DeviceMotion_data/jog_9/sub_1.csv
 python -m unittest discover -s tests -p 'test_classify.py'
 ```
 
-The command analyzes the entire file. The [integration test](../tests/test_classify.py) fixes the example to its first 1,900 samples so that different file lengths give the same check. Excluding participant 1 left 23 people and 274 training windows. Both models labeled all nine complete windows as jogging. The remaining 100 samples formed an incomplete window. The example illustrates the workflow for one recording. See the [held-out comparison](transfer.md) for results over 24 participants.
+The [integration test](../tests/test_classify.py) checks both the complete 4,861-sample example and a shorter excerpt. Excluding participant 1 leaves 23 people and 274 training windows. Both models suggest jogging for the whole trial. The default model assigns jogging to all 24 complete windows. With `--gravity-relative`, the model assigns jogging to 23 windows and walking to the last. Both count 61 unused tail samples. This is one example. See the [held-out comparison](gravity-frame.md) for results across 24 participants.
 
 ## Use a new trial
 
@@ -28,7 +28,9 @@ Supply at least 200 synchronized samples in a UTF-8 CSV. Use the same device axe
 | `motionsense` | MotionSense device-motion CSV. An unnamed integer index starting at zero, then the x, y, z triplets `userAcceleration` in g, `rotationRate` in rad/s and `gravity`, using dotted headers such as `userAcceleration.x`. The original three attitude columns may also be present and are ignored. The sample index implies a nominal 50 Hz rate. |
 | `linear-si` | `timestamp_ms,ax,ay,az,gx,gy,gz` with **gravity-removed** acceleration in m/s² and angular rates in rad/s. Use a 50 Hz clock with both interval error and cumulative drift within 2 ms of the nominal grid. Optional `gravity.x,gravity.y,gravity.z` must be a complete synchronized nonzero vector, required for `--gravity-relative`. Its direction must follow the MotionSense convention. |
 
-**Signal Lab phone recordings include gravity.** Passing those raw accelerations directly to this classifier would violate its input assumptions. Use a logger that supplies synchronized linear acceleration and rotation rate. For the gravity-relative model, save the estimated gravity vector separately. The utility rejects a four-second mean acceleration vector above 0.5 g as a basic offset check. This check cannot establish that the units and gravity convention are correct. It also rejects missing values, invalid clocks and a completely constant accelerometer or gyroscope stream in any complete window.
+**Signal Lab phone recordings include gravity.** Passing those raw accelerations directly to this classifier would violate its input assumptions. Use a logger that supplies synchronized linear acceleration and rotation rate. For the gravity-relative model, save the estimated gravity vector separately. Both formats reject missing required values, invalid clocks and a completely constant accelerometer or gyroscope stream in any complete window.
+
+The `linear-si` format also rejects a four-second mean acceleration vector above 0.5 g as a basic offset check. That threshold cannot establish the correct units or gravity convention. It can also reject intense motion. MotionSense supplies distinct user acceleration and gravity channels, so the utility keeps those windows and lists their starting indices in `review.high_mean_start_samples`. In the complete jogging example the flag covers seven consecutive windows starting at samples 1800 through 3000. This review rule applies to the single-trial utility. It did not select the windows for the benchmark reports.
 
 ## Interpret the output
 
